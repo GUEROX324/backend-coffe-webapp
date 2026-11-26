@@ -1,0 +1,141 @@
+<div class="admin-layout">
+
+  <!-- Fondo que cierra el menú en móviles -->
+  @if (menuAbierto()) {
+  <button type="button" class="menu-overlay" aria-label="Cerrar menú lateral" (click)="cerrarMenu()">
+  </button>
+  }
+
+  <!-- Sidebar -->
+  <aside class="sidebar" [class.sidebar-open]="menuAbierto()">
+
+    <div class="sidebar-brand">
+      <i class="bi bi-cup-hot-fill"></i>
+      <span>Backend Coffee</span>
+    </div>
+
+    <div class="sidebar-section">
+      <span class="section-title">ADMINISTRACIÓN</span>
+
+      <nav aria-label="Menú de administración">
+
+        <!-- Dashboard -->
+        <a routerLink="/admin/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+          (click)="cerrarMenu()">
+
+          <i class="bi bi-speedometer2"></i>
+          <span>Dashboard</span>
+        </a>
+
+        <!-- Productos -->
+        <a routerLink="/admin/productos" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+          (click)="cerrarMenu()">
+
+          <i class="bi bi-box-seam"></i>
+          <span>Productos</span>
+        </a>
+
+
+        <!-- Categorías -->
+        <a routerLink="/admin/categorias" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+          (click)="cerrarMenu()">
+
+          <i class="bi bi-tags"></i>
+          <span>Categorías</span>
+        </a>
+
+
+        <!-- Pedidos -->
+        <a routerLink="/admin/pedidos" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+          (click)="cerrarMenu()">
+
+          <i class="bi bi-receipt-cutoff"></i>
+          <span>Pedidos</span>
+        </a>
+
+        <!-- Reportes -->
+
+        <a routerLink="/admin/reportes" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+          <i class="bi bi-bar-chart-line"></i>
+          <span>Reportes</span>
+        </a>
+
+        <!-- Usuarios -->
+
+        <a routerLink="/admin/usuarios" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+          <i class="bi bi-people"></i>
+          <span>Personal</span>
+        </a>
+
+
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <a routerLink="/menu" (click)="cerrarMenu()">
+        <i class="bi bi-shop"></i>
+        <span>Ver menú público</span>
+      </a>
+    </div>
+
+  </aside>
+
+  <!-- Contenido administrativo -->
+  <div class="admin-main">
+
+    <!-- Topbar -->
+    <header class="topbar">
+
+      <div class="topbar-left">
+
+        <button type="button" class="menu-toggle" aria-label="Abrir o cerrar menú" [attr.aria-expanded]="menuAbierto()"
+          (click)="alternarMenu()">
+
+          <i class="bi bi-list"></i>
+        </button>
+
+        <span class="page-title">
+          Panel administrativo
+        </span>
+
+      </div>
+
+      <div class="topbar-right">
+
+        <!-- Nombre del administrador -->
+        <span class="user-role">
+          {{ auth.usuario()?.nombre }}
+        </span>
+
+        <!-- Avatar -->
+        <div class="user-avatar" aria-hidden="true">
+          <i class="bi bi-person-fill"></i>
+        </div>
+
+        <!-- Cambiar tema -->
+        <button type="button" class="theme-toggle" (click)="theme.alternarTema()"
+          [attr.aria-label]="theme.tema() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro'"
+          [attr.title]="theme.tema() === 'dark' ? 'Tema claro' : 'Tema oscuro'">
+
+          <i [class]="theme.tema() === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill'"></i>
+        </button>
+
+        <!-- Cerrar sesión -->
+        <button type="button" class="logout-button" (click)="cerrarSesion()" aria-label="Cerrar sesión"
+          title="Cerrar sesión">
+
+          <i class="bi bi-box-arrow-right"></i>
+        </button>
+
+      </div>
+
+    </header>
+
+    <!-- Pantallas administrativas -->
+    <main class="admin-content">
+      <router-outlet></router-outlet>
+    </main>
+
+  </div>
+
+</div>

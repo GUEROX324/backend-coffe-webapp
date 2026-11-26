@@ -1,0 +1,233 @@
+
+<div class="carrito-page">
+
+  <header class="carrito-header">
+    <div>
+      <span class="section-label">
+        TU PEDIDO
+      </span>
+
+      <h1>Mi carrito</h1>
+
+      <p>
+        Revisa tus productos antes de continuar.
+      </p>
+    </div>
+
+    <a routerLink="/menu" class="volver-menu">
+      <i class="bi bi-arrow-left"></i>
+      Seguir explorando
+    </a>
+  </header>
+
+  @if (cargando()) {
+    <div class="carrito-aviso">
+      <i class="bi bi-arrow-repeat"></i>
+      Comprobando disponibilidad y precios...
+    </div>
+  }
+
+  @if (error()) {
+    <div class="carrito-error" role="alert">
+      <i class="bi bi-exclamation-circle"></i>
+      {{ error() }}
+
+      <button
+        type="button"
+        (click)="validarCarrito()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (mensaje()) {
+    <div class="carrito-aviso" role="status">
+      <i class="bi bi-info-circle"></i>
+      {{ mensaje() }}
+    </div>
+  }
+
+  @if (carrito.carritoVacio()) {
+
+    <section class="carrito-vacio">
+      <i class="bi bi-bag"></i>
+
+      <h2>Tu carrito está vacío</h2>
+
+      <p>
+        Explora nuestro menú y selecciona
+        lo que más se te antoje.
+      </p>
+
+      <a routerLink="/menu" class="carrito-principal">
+        Explorar menú
+      </a>
+    </section>
+
+  } @else {
+
+    <div class="carrito-contenido">
+
+      <!-- PRODUCTOS -->
+
+      <section class="carrito-productos">
+
+        <div class="carrito-seccion-header">
+          <h2>
+            Productos seleccionados
+          </h2>
+
+          <button
+            type="button"
+            class="carrito-limpiar"
+            (click)="vaciar()">
+            <i class="bi bi-trash3"></i>
+            Vaciar carrito
+          </button>
+        </div>
+
+        @for (
+          item of carrito.items();
+          track item.productoId
+        ) {
+          <article class="carrito-producto">
+
+            <div class="carrito-imagen">
+              @if (item.imagen) {
+                <img
+                  [src]="item.imagen"
+                  [alt]="item.nombre">
+              } @else {
+                <i class="bi bi-cup-hot"></i>
+              }
+            </div>
+
+            <div class="carrito-informacion">
+
+              <h3>{{ item.nombre }}</h3>
+
+              <p>{{ item.descripcion }}</p>
+
+              <span class="carrito-precio">
+                {{
+                  item.precioUnitario |
+                  currency:'MXN':'symbol':'1.2-2'
+                }}
+                por unidad
+              </span>
+
+              <div class="carrito-acciones">
+
+                <div class="carrito-cantidad">
+                  <button
+                    type="button"
+                    [attr.aria-label]="
+                      'Disminuir cantidad de ' + item.nombre
+                    "
+                    (click)="
+                      disminuir(
+                        item.productoId,
+                        item.cantidad
+                      )
+                    ">
+                    <i class="bi bi-dash"></i>
+                  </button>
+
+                  <strong>{{ item.cantidad }}</strong>
+
+                  <button
+                    type="button"
+                    [attr.aria-label]="
+                      'Aumentar cantidad de ' + item.nombre
+                    "
+                    (click)="
+                      aumentar(
+                        item.productoId,
+                        item.cantidad
+                      )
+                    ">
+                    <i class="bi bi-plus"></i>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  class="carrito-eliminar"
+                  (click)="eliminar(item.productoId)">
+                  <i class="bi bi-trash3"></i>
+                  Eliminar
+                </button>
+
+              </div>
+            </div>
+
+            <strong class="carrito-subtotal">
+              {{
+                item.precioUnitario * item.cantidad |
+                currency:'MXN':'symbol':'1.2-2'
+              }}
+            </strong>
+
+          </article>
+        }
+
+      </section>
+
+      <!-- RESUMEN -->
+
+      <aside class="carrito-resumen">
+
+        <h2>Resumen de tu pedido</h2>
+
+        <div class="carrito-resumen-fila">
+          <span>Productos</span>
+          <strong>
+            {{ carrito.cantidadTotal() }}
+          </strong>
+        </div>
+
+        <div class="carrito-resumen-fila">
+          <span>Subtotal</span>
+          <strong>
+            {{
+              subtotal() |
+              currency:'MXN':'symbol':'1.2-2'
+            }}
+          </strong>
+        </div>
+
+        <div class="carrito-resumen-total">
+          <span>Total estimado</span>
+
+          <strong>
+            {{
+              carrito.total() |
+              currency:'MXN':'symbol':'1.2-2'
+            }}
+          </strong>
+        </div>
+
+        <p class="carrito-nota">
+          Los importes y la disponibilidad
+          deberán verificarse nuevamente
+          antes de procesar el pago.
+        </p>
+
+        <button
+          type="button"
+          class="carrito-principal"
+          disabled>
+          <i class="bi bi-credit-card"></i>
+          Pago en línea pendiente de implementación
+        </button>
+
+        <a routerLink="/menu" class="carrito-continuar">
+          Seguir agregando productos
+        </a>
+
+      </aside>
+
+    </div>
+  }
+
+</div>

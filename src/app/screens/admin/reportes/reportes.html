@@ -1,0 +1,801 @@
+
+<div class="reportes-page">
+
+  <!-- ENCABEZADO -->
+  <div class="page-header">
+    <div>
+      <h1>Reportes administrativos</h1>
+      <p>
+        Consulta las ventas y los resultados de los turnos
+        de caja registrados en Backend Coffee.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      [disabled]="cargando() || exportandoPDF()"
+      (click)="cargarReportes()">
+      <i class="bi bi-arrow-clockwise"></i>
+      {{ cargando() ? 'Actualizando...' : 'Actualizar reportes' }}
+    </button>
+  </div>
+
+  <!-- ERRORES -->
+  @if (errorCarga()) {
+    <p class="export-error" role="alert">
+      <i class="bi bi-exclamation-triangle"></i>
+      {{ errorCarga() }}
+    </p>
+  }
+
+  @if (cargando()) {
+    <p class="report-loading" role="status">
+      <i class="bi bi-arrow-repeat"></i>
+      Consultando pedidos y turnos de caja en Django...
+    </p>
+  }
+
+  <!-- FILTROS -->
+  <section class="panel">
+    <div class="section-header">
+      <div>
+        <h2>Filtrar información</h2>
+        <p>
+          Deja las fechas vacías para consultar todo el historial.
+          Los filtros se aplican automáticamente.
+        </p>
+      </div>
+
+      <i class="bi bi-funnel"></i>
+    </div>
+
+    <div class="filters">
+
+      <div class="form-field">
+        <label for="fechaInicio">Desde</label>
+        <input
+          id="fechaInicio"
+          type="date"
+          [ngModel]="fechaInicio()"
+          (ngModelChange)="fechaInicio.set($event)">
+      </div>
+
+      <div class="form-field">
+        <label for="fechaFin">Hasta</label>
+        <input
+          id="fechaFin"
+          type="date"
+          [ngModel]="fechaFin()"
+          (ngModelChange)="fechaFin.set($event)">
+      </div>
+
+      <div class="form-field">
+        <label for="filtroPago">Método de pago</label>
+        <select
+          id="filtroPago"
+          [ngModel]="filtroPago()"
+          (ngModelChange)="filtroPago.set($event)">
+          <option value="todos">Todos los métodos</option>
+          <option value="efectivo">Efectivo</option>
+          <option value="terminal">Terminal</option>
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="secondary-button"
+        [disabled]="!hayFiltros()"
+        (click)="limpiarFiltros()">
+        <i class="bi bi-arrow-counterclockwise"></i>
+        Limpiar
+      </button>
+
+    </div>
+
+    @if (fechasInvalidas()) {
+      <p class="validation-message" role="alert">
+        <i class="bi bi-exclamation-triangle"></i>
+        La fecha inicial no puede ser posterior a la fecha final.
+      </p>
+    }
+
+    <p class="panel-note">
+      @if (!fechaInicio() && !fechaFin()) {
+        Periodo seleccionado: todo el historial.
+      } @else {
+        Periodo:
+        {{ fechaInicio() || 'Desde el inicio' }}
+        al
+        {{ fechaFin() || 'Hasta el final' }}.
+      }
+
+      @if (filtroPago() === 'todos') {
+        Todos los métodos de pago.
+      } @else {
+        Método de pago: {{ obtenerMetodoPago(filtroPago()) }}.
+      }
+    </p>
+  </section>
+
+  <!-- EXPORTACIONES -->
+  <section class="panel export-panel">
+
+    <div class="section-header">
+      <div>
+        <h2>Exportar reportes</h2>
+        <p>
+          Descarga la información correspondiente a los filtros seleccionados.
+        </p>
+      </div>
+
+      <i class="bi bi-download"></i>
+    </div>
+
+    <div class="export-actions">
+
+      <button
+        type="button"
+        class="export-button"
+        [disabled]="!puedeExportar()"
+        (click)="descargarVentasCSV()">
+        <i class="bi bi-filetype-csv"></i>
+        Ventas CSV
+      </button>
+
+      <button
+        type="button"
+        class="export-button"
+        [disabled]="!puedeExportar()"
+        (click)="descargarColaboradoresCSV()">
+        <i class="bi bi-people"></i>
+        Colaboradores CSV
+      </button>
+
+      <button
+        type="button"
+        class="export-button"
+        [disabled]="!puedeExportar()"
+        (click)="descargarCierresCSV()">
+        <i class="bi bi-wallet2"></i>
+        Cierres CSV
+      </button>
+
+      <button
+        type="button"
+        class="export-button pdf-button"
+        [disabled]="!puedeExportar()"
+        (click)="descargarPDF()">
+        <i class="bi bi-file-earmark-pdf"></i>
+        {{ exportandoPDF() ? 'Generando PDF...' : 'Reporte general PDF' }}
+      </button>
+
+    </div>
+
+    @if (errorExportacion()) {
+      <p class="export-error" role="alert">
+        <i class="bi bi-exclamation-triangle"></i>
+        {{ errorExportacion() }}
+      </p>
+    }
+
+    <p class="export-note">
+      <i class="bi bi-info-circle"></i>
+      Los reportes de ventas respetan las fechas y el método de pago.
+      Los cierres de caja se filtran por su fecha de cierre,
+      pero no cambian cuando se selecciona un método de pago.
+    </p>
+  </section>
+
+  <!-- INDICADORES DE VENTAS -->
+  <div class="stats-grid">
+
+    <article class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-cash-coin"></i>
+      </div>
+      <span>Ventas registradas</span>
+      <strong>
+        {{ ventasTotales() | currency:'MXN':'symbol':'1.2-2' }}
+      </strong>
+      <small>Total de pedidos pagados filtrados</small>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-receipt"></i>
+      </div>
+      <span>Pedidos registrados</span>
+      <strong>{{ totalPedidos() }}</strong>
+      <small>Pedidos pagados del periodo</small>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-cash-stack"></i>
+      </div>
+      <span>Pagos en efectivo</span>
+      <strong>
+        {{ ventasEfectivo() | currency:'MXN':'symbol':'1.2-2' }}
+      </strong>
+      <small>Ventas cobradas en efectivo</small>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-credit-card"></i>
+      </div>
+      <span>Pagos con terminal</span>
+      <strong>
+        {{ ventasTerminal() | currency:'MXN':'symbol':'1.2-2' }}
+      </strong>
+      <small>Ventas cobradas con terminal</small>
+    </article>
+
+  </div>
+
+  <!-- INDICADORES ADICIONALES -->
+  <div class="secondary-stats">
+
+    <div>
+      <i class="bi bi-graph-up"></i>
+      <span>Ticket promedio</span>
+      <strong>
+        {{ ticketPromedio() | currency:'MXN':'symbol':'1.2-2' }}
+      </strong>
+    </div>
+
+    <div>
+      <i class="bi bi-cup-hot"></i>
+      <span>Unidades vendidas</span>
+      <strong>{{ unidadesVendidas() }}</strong>
+    </div>
+
+    <div>
+      <i class="bi bi-calendar-check"></i>
+      <span>Días con ventas</span>
+      <strong>{{ ventasDiarias().length }}</strong>
+    </div>
+
+  </div>
+
+  <!-- VENTAS POR DÍA -->
+  <section class="panel">
+    <div class="section-header">
+      <div>
+        <h2>Ventas por día</h2>
+        <p>Comparación de los importes registrados en cada fecha.</p>
+      </div>
+      <i class="bi bi-bar-chart"></i>
+    </div>
+
+    <div class="daily-chart">
+
+      @for (dia of ventasDiarias(); track dia.fecha) {
+
+        <div class="daily-row">
+          <div class="daily-info">
+            <strong>{{ dia.fecha }}</strong>
+            <span>{{ dia.pedidos }} pedidos</span>
+          </div>
+
+          <div class="bar-area">
+            <div class="bar-track">
+              <div
+                class="bar-fill"
+                [style.width.%]="obtenerAnchoBarra(dia.importe)">
+              </div>
+            </div>
+          </div>
+
+          <strong class="daily-amount">
+            {{ dia.importe | currency:'MXN':'symbol':'1.2-2' }}
+          </strong>
+        </div>
+
+      } @empty {
+
+        <div class="empty-state">
+          <i class="bi bi-bar-chart"></i>
+          <strong>Sin ventas en el periodo</strong>
+          <p>No se encontraron pedidos pagados para los filtros actuales.</p>
+        </div>
+
+      }
+
+    </div>
+  </section>
+
+  <!-- VENTAS POR COLABORADOR -->
+  <section class="panel">
+    <div class="section-header">
+      <div>
+        <h2>Ventas por colaborador</h2>
+        <p>Resumen de las operaciones realizadas desde el Punto de Venta.</p>
+      </div>
+      <i class="bi bi-people"></i>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+
+        <thead>
+          <tr>
+            <th>Colaborador</th>
+            <th>Pedidos</th>
+            <th>Efectivo</th>
+            <th>Terminal</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          @for (colaborador of ventasColaboradores(); track colaborador.id) {
+            <tr>
+              <td class="name-cell">
+                {{ colaborador.nombre }}
+              </td>
+              <td>{{ colaborador.pedidos }}</td>
+              <td>
+                {{ colaborador.efectivo | currency:'MXN':'symbol':'1.2-2' }}
+              </td>
+              <td>
+                {{ colaborador.terminal | currency:'MXN':'symbol':'1.2-2' }}
+              </td>
+              <td class="amount-cell">
+                {{ colaborador.total | currency:'MXN':'symbol':'1.2-2' }}
+              </td>
+            </tr>
+
+          } @empty {
+            <tr>
+              <td colspan="5">
+                <div class="empty-state">
+                  <i class="bi bi-person-x"></i>
+                  <strong>No hay ventas de colaboradores</strong>
+                  <p>No se encontraron ventas para los filtros seleccionados.</p>
+                </div>
+              </td>
+            </tr>
+          }
+
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- INDICADORES DE CAJA -->
+  <div class="section-title">
+    <h2>Reportes de caja</h2>
+    <p>Resumen de los turnos cerrados dentro del periodo seleccionado.</p>
+  </div>
+
+  <div class="cash-stats">
+
+    <article class="cash-card">
+      <i class="bi bi-lock"></i>
+      <span>Turnos cerrados</span>
+      <strong>{{ totalTurnosCerrados() }}</strong>
+    </article>
+
+    <article class="cash-card">
+      <i class="bi bi-check-circle"></i>
+      <span>Cajas cuadradas</span>
+      <strong>{{ turnosCuadrados() }}</strong>
+    </article>
+
+    <article class="cash-card">
+      <i class="bi bi-exclamation-triangle"></i>
+      <span>Cajas con diferencia</span>
+      <strong>{{ turnosConDiferencia() }}</strong>
+    </article>
+
+    <article class="cash-card">
+      <i class="bi bi-calculator"></i>
+      <span>Diferencia neta</span>
+      <strong [class.amount-warning]="totalDiferencias() !== 0">
+        {{ totalDiferencias() | currency:'MXN':'symbol':'1.2-2' }}
+      </strong>
+    </article>
+
+  </div>
+
+  <!-- HISTORIAL DE CIERRES -->
+  <section class="panel">
+
+    <div class="section-header">
+      <div>
+        <h2>Historial de cierres de caja</h2>
+        <p>
+          Consulta los importes declarados y las diferencias de cada turno.
+        </p>
+      </div>
+      <i class="bi bi-clock-history"></i>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+
+        <thead>
+          <tr>
+            <th>Turno</th>
+            <th>Responsable</th>
+            <th>Apertura</th>
+            <th>Cierre</th>
+            <th>Pedidos</th>
+            <th>Esperado</th>
+            <th>Declarado</th>
+            <th>Diferencia</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          @for (turno of turnosCerrados(); track turno.id) {
+            <tr>
+              <td>
+                <strong>#{{ turno.id }}</strong>
+              </td>
+
+              <td>{{ turno.colaboradorNombre }}</td>
+
+              <td>
+                {{ turno.apertura | date:'dd/MM/yyyy, h:mm a' }}
+              </td>
+
+              <td>
+                {{ turno.cierre | date:'dd/MM/yyyy, h:mm a' }}
+              </td>
+
+              <td>
+                @if (contarPedidosTurno(turno) !== null) {
+                  {{ contarPedidosTurno(turno) }}
+                } @else {
+                  <span class="unavailable-value">
+                    No disponible
+                  </span>
+                }
+              </td>
+
+              <td>
+                @if (turno.efectivoEsperadoCierre !== null) {
+                  {{ turno.efectivoEsperadoCierre | currency:'MXN':'symbol':'1.2-2' }}
+                } @else {
+                  No disponible
+                }
+              </td>
+
+              <td>
+                @if (turno.efectivoDeclarado !== null) {
+                  {{ turno.efectivoDeclarado | currency:'MXN':'symbol':'1.2-2' }}
+                } @else {
+                  No disponible
+                }
+              </td>
+
+              <td>
+                <span
+                  class="difference-label"
+                  [class.amount-warning]="
+                    turno.diferencia !== null &&
+                    turno.diferencia !== 0
+                  ">
+                  {{ obtenerResultado(turno.diferencia) }}
+                </span>
+              </td>
+
+              <td>
+                <button
+                  type="button"
+                  class="secondary-button"
+                  (click)="verTurno(turno)">
+                  <i class="bi bi-eye"></i>
+                  Detalles
+                </button>
+              </td>
+            </tr>
+
+          } @empty {
+            <tr>
+              <td colspan="9">
+                <div class="empty-state">
+                  <i class="bi bi-safe"></i>
+                  <strong>No hay turnos cerrados</strong>
+                  <p>
+                    Los cierres de caja aparecerán después de finalizar
+                    un turno.
+                  </p>
+                </div>
+              </td>
+            </tr>
+          }
+
+        </tbody>
+      </table>
+    </div>
+
+    <p class="panel-note">
+      El historial de cierres se filtra por fecha de cierre.
+      El método de pago seleccionado no modifica los arqueos.
+    </p>
+  </section>
+
+  <p class="report-note">
+    <i class="bi bi-info-circle"></i>
+    Los ingresos, las tablas y la gráfica se calculan a partir de los
+    mismos pedidos confirmados recuperados desde Django y MySQL.
+    El conteo de pedidos relacionados con cada turno proviene de
+    VentaCaja. Los documentos son administrativos y no constituyen
+    comprobantes fiscales.
+  </p>
+
+</div>
+
+
+<!-- ======================================== -->
+<!-- DETALLE HISTÓRICO DEL TURNO -->
+<!-- ======================================== -->
+
+@if (turnoSeleccionado(); as turno) {
+
+  <div class="modal-overlay">
+
+    <section
+      class="detail-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="turno-title">
+
+      <!-- ENCABEZADO -->
+      <div class="modal-header">
+        <div>
+          <h2 id="turno-title">
+            Detalle del turno #{{ turno.id }}
+          </h2>
+          <p>{{ turno.colaboradorNombre }}</p>
+        </div>
+
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Cerrar detalle"
+          (click)="cerrarDetalle()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <!-- CONTENIDO -->
+      <div class="modal-body">
+
+        @if (cargandoDetalle()) {
+          <p class="report-loading" role="status">
+            <i class="bi bi-arrow-repeat"></i>
+            Consultando las ventas y movimientos del turno...
+          </p>
+        }
+
+        @if (errorDetalle()) {
+          <p class="export-error" role="alert">
+            <i class="bi bi-exclamation-triangle"></i>
+            {{ errorDetalle() }}
+          </p>
+        }
+
+        <!-- INFORMACIÓN GENERAL -->
+        <div class="detail-list">
+
+          <div>
+            <span>Apertura</span>
+            <strong>
+              {{ turno.apertura | date:'dd/MM/yyyy, h:mm a' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Cierre</span>
+            <strong>
+              {{ turno.cierre | date:'dd/MM/yyyy, h:mm a' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Pedidos relacionados</span>
+            <strong>
+              @if (contarPedidosTurno(turno) !== null) {
+                {{ contarPedidosTurno(turno) }}
+              } @else {
+                No disponible
+              }
+            </strong>
+          </div>
+
+          <div>
+            <span>Fondo inicial</span>
+            <strong>
+              {{ turno.fondoInicial | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+
+          <!-- DESGLOSE CONSULTADO EN DJANGO -->
+          @if (resumenTurnoSeleccionado(); as resumen) {
+
+            <div>
+              <span>Ventas en efectivo</span>
+              <strong>
+                {{ resumen.ventas_efectivo | currency:'MXN':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Ventas con terminal</span>
+              <strong>
+                {{ resumen.ventas_terminal | currency:'MXN':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Ventas totales</span>
+              <strong>
+                {{ resumen.ventas_totales | currency:'MXN':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Entradas adicionales</span>
+              <strong>
+                {{ resumen.entradas | currency:'MXN':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Retiros</span>
+              <strong>
+                {{ resumen.retiros | currency:'MXN':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+
+          }
+
+          <!-- ARQUEO ORIGINAL -->
+          <div>
+            <span>Efectivo esperado al cierre</span>
+            <strong>
+              @if (turno.efectivoEsperadoCierre !== null) {
+                {{ turno.efectivoEsperadoCierre | currency:'MXN':'symbol':'1.2-2' }}
+              } @else {
+                No disponible
+              }
+            </strong>
+          </div>
+
+          <div>
+            <span>Efectivo declarado al cierre</span>
+            <strong>
+              @if (turno.efectivoDeclarado !== null) {
+                {{ turno.efectivoDeclarado | currency:'MXN':'symbol':'1.2-2' }}
+              } @else {
+                No disponible
+              }
+            </strong>
+          </div>
+
+          <div class="detail-total">
+            <span>{{ obtenerResultado(turno.diferencia) }}</span>
+
+            <strong>
+              @if (turno.diferencia !== null) {
+                {{ turno.diferencia | currency:'MXN':'symbol':'1.2-2' }}
+              } @else {
+                Sin arqueo
+              }
+            </strong>
+          </div>
+
+        </div>
+
+        <!-- VENTAS DEL TURNO -->
+        @if (detalleHistorico()) {
+
+          <h3>Ventas realizadas durante el turno</h3>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Pedido</th>
+                  <th>Fecha</th>
+                  <th>Método de pago</th>
+                  <th>Importe</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                @for (
+                  venta of ventasTurnoSeleccionado();
+                  track venta.id
+                ) {
+                  <tr>
+                    <td>
+                      <strong>#{{ venta.pedido }}</strong>
+                    </td>
+
+                    <td>
+                      {{ venta.fecha | date:'dd/MM/yyyy, h:mm a' }}
+                    </td>
+
+                    <td>
+                      {{ obtenerMetodoPago(venta.metodo_pago) }}
+                    </td>
+
+                    <td class="amount-cell">
+                      {{ venta.total | currency:'MXN':'symbol':'1.2-2' }}
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4">
+                      No hay ventas confirmadas vinculadas a este turno.
+                    </td>
+                  </tr>
+                }
+
+              </tbody>
+            </table>
+          </div>
+
+          <!-- MOVIMIENTOS DEL TURNO -->
+          <h3>Movimientos del turno</h3>
+
+          <div class="movement-list">
+
+            @for (
+              movimiento of movimientosTurnoSeleccionado();
+              track movimiento.id
+            ) {
+              <div class="movement-item">
+
+                <div>
+                  <strong>{{ movimiento.motivo }}</strong>
+
+                  <span>
+                    {{ movimiento.fecha | date:'dd/MM/yyyy, h:mm a' }}
+                    · {{ movimiento.colaborador_nombre }}
+                  </span>
+                </div>
+
+                <span
+                  [class.amount-warning]="movimiento.tipo === 'retiro'">
+                  {{ movimiento.tipo === 'entrada' ? '+' : '−' }}
+                  {{ movimiento.monto | currency:'MXN':'symbol':'1.2-2' }}
+                </span>
+
+              </div>
+
+            } @empty {
+              <p class="empty-movements">
+                Este turno no tiene entradas ni retiros adicionales registrados.
+              </p>
+            }
+
+          </div>
+
+        }
+
+      </div>
+
+      <!-- ACCIONES -->
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="cerrarDetalle()">
+          Cerrar
+        </button>
+      </div>
+
+    </section>
+  </div>
+}

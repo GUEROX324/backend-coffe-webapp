@@ -1,0 +1,246 @@
+
+<div class="kitchen-page">
+
+  <!-- Encabezado -->
+  <div class="page-header">
+    <div>
+      <h1>Mis preparaciones</h1>
+      <p>Consulta y prepara los productos de los pedidos registrados.</p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      [disabled]="cargando() || accionEnCurso() !== null"
+      (click)="cargarPreparaciones()">
+
+      <i class="bi bi-arrow-clockwise"></i>
+      {{ cargando() ? 'Actualizando...' : 'Actualizar pedidos' }}
+    </button>
+  </div>
+
+  <!-- Indicadores -->
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <i class="bi bi-hourglass-split"></i>
+      <div>
+        <span>Pendientes</span>
+        <strong>{{ pendientes() }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <i class="bi bi-fire"></i>
+      <div>
+        <span>En preparación</span>
+        <strong>{{ enPreparacion() }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <i class="bi bi-check-circle"></i>
+      <div>
+        <span>Listas</span>
+        <strong>{{ listas() }}</strong>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Mensajes -->
+  @if (mensaje()) {
+    <div class="message success" role="status">
+      <i class="bi bi-check-circle"></i>
+      <span>{{ mensaje() }}</span>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="message error" role="alert">
+      <i class="bi bi-exclamation-triangle"></i>
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  <!-- Filtros -->
+  <div class="filter-list" aria-label="Filtrar preparaciones">
+
+    <button
+      type="button"
+      [class.active]="filtro() === 'todas'"
+      [attr.aria-pressed]="filtro() === 'todas'"
+      (click)="cambiarFiltro('todas')">
+      Todas
+    </button>
+
+    <button
+      type="button"
+      [class.active]="filtro() === 'pendiente'"
+      [attr.aria-pressed]="filtro() === 'pendiente'"
+      (click)="cambiarFiltro('pendiente')">
+      Pendientes
+    </button>
+
+    <button
+      type="button"
+      [class.active]="filtro() === 'preparacion'"
+      [attr.aria-pressed]="filtro() === 'preparacion'"
+      (click)="cambiarFiltro('preparacion')">
+      En preparación
+    </button>
+
+    <button
+      type="button"
+      [class.active]="filtro() === 'lista'"
+      [attr.aria-pressed]="filtro() === 'lista'"
+      (click)="cambiarFiltro('lista')">
+      Listas
+    </button>
+
+  </div>
+
+  <!-- Estado de carga -->
+  @if (cargando() && !datosCargados()) {
+    <div class="empty-state" role="status">
+      <i class="bi bi-arrow-repeat"></i>
+      <h2>Cargando preparaciones...</h2>
+      <p>Consultando los pedidos registrados en Django.</p>
+    </div>
+  } @else {
+
+    <!-- Tarjetas -->
+    <div class="preparations-grid">
+
+      @for (preparacion of preparacionesFiltradas(); track preparacion.id) {
+
+        <article class="preparation-card">
+
+          <div class="card-header">
+            <div>
+              <span class="order-number">
+                Pedido #{{ preparacion.pedidoId }}
+              </span>
+
+              <span class="order-date">
+                {{ preparacion.fechaPedido | date:'dd/MM/yyyy, h:mm a' }}
+              </span>
+            </div>
+
+            <span
+              class="status-badge"
+              [class]="'status-' + preparacion.estado">
+              {{ obtenerEstado(preparacion.estado) }}
+            </span>
+          </div>
+
+          <div class="card-content">
+
+            <div class="product-icon">
+              <i class="bi bi-cup-hot-fill"></i>
+            </div>
+
+            <h2>{{ preparacion.nombre }}</h2>
+
+            <p class="preparation-id">
+              Preparación #{{ preparacion.id }}
+            </p>
+
+            @if (preparacion.responsableNombre) {
+              <div class="responsible">
+                <i class="bi bi-person-check"></i>
+                <span>{{ preparacion.responsableNombre }}</span>
+              </div>
+            }
+
+            @if (preparacion.inicio) {
+              <p class="time-detail">
+                Inicio:
+                {{ preparacion.inicio | date:'h:mm a' }}
+              </p>
+            }
+
+            @if (preparacion.finalizacion) {
+              <p class="time-detail">
+                Terminada:
+                {{ preparacion.finalizacion | date:'h:mm a' }}
+              </p>
+            }
+
+          </div>
+
+          <div class="card-actions">
+
+            @if (preparacion.estado === 'pendiente') {
+              <button
+                type="button"
+                class="start-button"
+                [disabled]="cargando() || accionEnCurso() !== null"
+                (click)="iniciar(preparacion)">
+
+                <i class="bi bi-play-circle"></i>
+
+                {{ accionEnCurso() === preparacion.id
+                  ? 'Iniciando...'
+                  : 'Iniciar preparación' }}
+              </button>
+
+            } @else if (preparacion.estado === 'preparacion') {
+
+              <button
+                type="button"
+                class="finish-button"
+                [disabled]="!puedeFinalizar(preparacion) || cargando() || accionEnCurso() !== null"
+                (click)="finalizar(preparacion)">
+
+                <i class="bi bi-check-circle"></i>
+
+                {{ accionEnCurso() === preparacion.id
+                  ? 'Finalizando...'
+                  : 'Marcar como lista' }}
+              </button>
+
+              @if (!puedeFinalizar(preparacion)) {
+                <p class="time-detail">
+                  Solo el cocinero responsable puede finalizarla.
+                </p>
+              }
+
+            } @else {
+
+              <span class="completed-label">
+                <i class="bi bi-check-circle-fill"></i>
+                Preparación terminada
+              </span>
+
+            }
+
+          </div>
+
+        </article>
+
+      } @empty {
+
+        <div class="empty-state">
+          <i class="bi bi-clipboard-check"></i>
+          <h2>No hay preparaciones</h2>
+
+          <p>
+            No encontramos preparaciones con el estado seleccionado.
+            Los nuevos pedidos aparecerán al actualizar la lista.
+          </p>
+        </div>
+
+      }
+
+    </div>
+  }
+
+  <p class="demo-note">
+    <i class="bi bi-info-circle"></i>
+    Las preparaciones se guardan en Django y MySQL.
+    Utiliza «Actualizar pedidos» para consultar los cambios
+    realizados por otros usuarios o los pedidos nuevos.
+  </p>
+
+</div>

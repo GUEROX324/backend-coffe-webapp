@@ -1,0 +1,466 @@
+
+<div class="menu-page">
+
+  <!-- ===================================== -->
+  <!-- BIENVENIDA -->
+  <!-- ===================================== -->
+
+  <section class="menu-hero">
+
+    <div class="hero-content">
+
+      <span class="hero-label">
+        <i class="bi bi-cup-hot-fill"></i>
+        Bienvenido a Backend Coffee
+      </span>
+
+      <h1>Un buen café comienza aquí.</h1>
+
+      <p>
+        Descubre nuestras bebidas y alimentos
+        preparados para acompañar cada momento.
+      </p>
+
+      <a href="#catalogo" class="explore-button">
+        Explorar menú
+        <i class="bi bi-arrow-down"></i>
+      </a>
+
+    </div>
+
+    <div class="hero-decoration" aria-hidden="true">
+      <i class="bi bi-cup-hot-fill"></i>
+    </div>
+
+  </section>
+
+  <!-- ===================================== -->
+  <!-- CATÁLOGO -->
+  <!-- ===================================== -->
+
+  <section class="menu-catalog" id="catalogo">
+
+    <div class="catalog-header">
+
+      <div>
+        <span class="section-label">
+          NUESTROS PRODUCTOS
+        </span>
+
+        <h2>Explora nuestro menú</h2>
+
+        <p>
+          Encuentra algo especial para disfrutar hoy.
+        </p>
+      </div>
+
+      <span class="products-count">
+        {{ totalProductos() }}
+        productos disponibles
+      </span>
+
+    </div>
+
+    <!-- ACCESO AL CARRITO -->
+
+    <div class="menu-cart-toolbar">
+
+      <a routerLink="/carrito" class="menu-cart-link">
+        <i class="bi bi-bag"></i>
+        Mi carrito
+
+        <span class="menu-cart-count">
+          {{ carrito.cantidadTotal() }}
+        </span>
+
+        <strong>
+          {{
+            carrito.total() |
+            currency:'MXN':'symbol':'1.2-2'
+          }}
+        </strong>
+      </a>
+
+    </div>
+
+    @if (mensajeCarrito()) {
+      <div class="menu-cart-message" role="status">
+        <i class="bi bi-check-circle-fill"></i>
+        {{ mensajeCarrito() }}
+
+        <a routerLink="/carrito">
+          Ver carrito
+        </a>
+      </div>
+    }
+
+    <!-- CARGA -->
+
+    @if (cargando()) {
+      <div class="empty-state" role="status">
+        <i class="bi bi-arrow-repeat"></i>
+        <h3>Cargando nuestro menú...</h3>
+        <p>Consultando los productos disponibles.</p>
+      </div>
+
+    } @else if (error()) {
+
+      <div class="empty-state" role="alert">
+        <i class="bi bi-exclamation-circle"></i>
+
+        <h3>No pudimos cargar el menú</h3>
+
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          (click)="cargarMenu()">
+          <i class="bi bi-arrow-clockwise"></i>
+          Intentar nuevamente
+        </button>
+      </div>
+
+    } @else if (menuCargado()) {
+
+      <!-- BÚSQUEDA -->
+
+      <div class="search-wrapper">
+
+        <i class="bi bi-search"></i>
+
+        <input
+          type="search"
+          placeholder="Buscar café, bebidas, alimentos..."
+          aria-label="Buscar productos del menú"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)">
+
+        @if (busqueda()) {
+          <button
+            type="button"
+            class="clear-search"
+            aria-label="Limpiar búsqueda"
+            (click)="busqueda.set('')">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        }
+
+      </div>
+
+      <!-- CATEGORÍAS -->
+
+      <div
+        class="categories-list"
+        aria-label="Filtrar productos por categoría">
+
+        <button
+          type="button"
+          class="category-button"
+          [class.active]="categoriaSeleccionada() === 0"
+          [attr.aria-pressed]="categoriaSeleccionada() === 0"
+          (click)="seleccionarCategoria(0)">
+          Todos
+        </button>
+
+        @for (
+          categoria of categoriasVisibles();
+          track categoria.id
+        ) {
+          <button
+            type="button"
+            class="category-button"
+            [class.active]="
+              categoriaSeleccionada() === categoria.id
+            "
+            [attr.aria-pressed]="
+              categoriaSeleccionada() === categoria.id
+            "
+            (click)="seleccionarCategoria(categoria.id)">
+            {{ categoria.nombre }}
+          </button>
+        }
+
+      </div>
+
+      <!-- RESULTADOS -->
+
+      <div class="results-header">
+        <span>
+          {{ productosFiltrados().length }}
+          {{
+            productosFiltrados().length === 1
+              ? 'producto encontrado'
+              : 'productos encontrados'
+          }}
+        </span>
+
+        @if (
+          busqueda() ||
+          categoriaSeleccionada() !== 0
+        ) {
+          <button
+            type="button"
+            (click)="limpiarFiltros()">
+            <i class="bi bi-arrow-counterclockwise"></i>
+            Limpiar filtros
+          </button>
+        }
+      </div>
+
+      <!-- PRODUCTOS -->
+
+      <div class="products-grid">
+
+        @for (
+          producto of productosFiltrados();
+          track producto.id
+        ) {
+
+          <article class="product-card">
+
+            <div class="product-image">
+
+              @if (producto.imagen) {
+                <img
+                  [src]="producto.imagen"
+                  [alt]="producto.nombre"
+                  loading="lazy">
+              } @else {
+                <i
+                  [class]="obtenerIcono(producto)"
+                  aria-hidden="true">
+                </i>
+              }
+
+            </div>
+
+            <div class="product-content">
+
+              <span class="product-category">
+                {{ obtenerCategoria(producto.categoriaId) }}
+              </span>
+
+              <h3>{{ producto.nombre }}</h3>
+
+              <p class="product-description">
+                {{ producto.descripcion }}
+              </p>
+
+              <div class="product-footer">
+
+                <strong class="product-price">
+                  {{
+                    producto.precio |
+                    currency:'MXN':'symbol':'1.2-2'
+                  }}
+                </strong>
+
+                <span class="available-label">
+                  <i class="bi bi-check-circle-fill"></i>
+                  Disponible
+                </span>
+
+              </div>
+
+              <button
+                type="button"
+                class="menu-select-product"
+                (click)="verProducto(producto)">
+                <i class="bi bi-plus-circle"></i>
+                Seleccionar producto
+              </button>
+
+            </div>
+
+          </article>
+
+        } @empty {
+
+          <div class="empty-state">
+
+            @if (totalProductos() === 0) {
+
+              <i class="bi bi-cup-hot"></i>
+
+              <h3>No hay productos disponibles</h3>
+
+              <p>
+                Por el momento nuestro menú
+                no tiene productos para mostrar.
+              </p>
+
+              <button
+                type="button"
+                (click)="cargarMenu()">
+                Actualizar menú
+              </button>
+
+            } @else {
+
+              <i class="bi bi-search"></i>
+
+              <h3>No encontramos productos</h3>
+
+              <p>
+                Prueba con otra búsqueda
+                o selecciona una categoría diferente.
+              </p>
+
+              <button
+                type="button"
+                (click)="limpiarFiltros()">
+                Mostrar todos los productos
+              </button>
+
+            }
+          </div>
+        }
+
+      </div>
+
+    }
+
+  </section>
+
+  <!-- ===================================== -->
+  <!-- PIE INFORMATIVO -->
+  <!-- ===================================== -->
+
+  <section class="menu-info">
+
+    <i class="bi bi-heart-fill"></i>
+
+    <div>
+      <h2>Preparado con dedicación</h2>
+      <p>
+        Conoce nuestro catálogo y encuentra
+        tus productos favoritos.
+      </p>
+    </div>
+
+  </section>
+
+</div>
+
+<!-- ===================================== -->
+<!-- DETALLE BÁSICO DE PRODUCTO -->
+<!-- ===================================== -->
+
+@if (productoSeleccionado(); as producto) {
+
+  <div class="menu-product-overlay">
+
+    <section
+      class="menu-product-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="menu-product-title">
+
+      <div class="menu-modal-header">
+
+        <h2 id="menu-product-title">
+          {{ producto.nombre }}
+        </h2>
+
+        <button
+          type="button"
+          aria-label="Cerrar detalle de producto"
+          (click)="cerrarProducto()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+
+      </div>
+
+      <div class="menu-modal-body">
+
+        <div class="menu-modal-image">
+
+          @if (producto.imagen) {
+            <img
+              [src]="producto.imagen"
+              [alt]="producto.nombre">
+          } @else {
+            <i [class]="obtenerIcono(producto)"></i>
+          }
+
+        </div>
+
+        <span class="product-category">
+          {{ obtenerCategoria(producto.categoriaId) }}
+        </span>
+
+        <p>{{ producto.descripcion }}</p>
+
+        <strong class="menu-modal-price">
+          {{
+            producto.precio |
+            currency:'MXN':'symbol':'1.2-2'
+          }}
+        </strong>
+
+        <div class="menu-modal-quantity">
+
+          <span>Cantidad</span>
+
+          <div>
+            <button
+              type="button"
+              aria-label="Disminuir cantidad"
+              (click)="disminuirCantidad()">
+              <i class="bi bi-dash"></i>
+            </button>
+
+            <strong>
+              {{ cantidadSeleccionada() }}
+            </strong>
+
+            <button
+              type="button"
+              aria-label="Aumentar cantidad"
+              (click)="aumentarCantidad()">
+              <i class="bi bi-plus"></i>
+            </button>
+          </div>
+
+        </div>
+
+        <p class="menu-modal-note">
+          La selección de tamaños, ingredientes y extras
+          se incorporará cuando estén configurados
+          en el catálogo.
+        </p>
+
+      </div>
+
+      <div class="menu-modal-actions">
+
+        <button
+          type="button"
+          class="menu-modal-cancel"
+          (click)="cerrarProducto()">
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="menu-modal-add"
+          (click)="agregarAlCarrito()">
+
+          <i class="bi bi-bag-plus"></i>
+          Agregar al carrito
+
+          <strong>
+            {{
+              totalSeleccionado() |
+              currency:'MXN':'symbol':'1.2-2'
+            }}
+          </strong>
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+}

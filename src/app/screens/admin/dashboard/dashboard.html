@@ -1,0 +1,372 @@
+
+<div class="dashboard-page">
+
+  <!-- ENCABEZADO -->
+  <div class="page-header">
+    <div>
+      <h1>Dashboard administrativo</h1>
+      <p>
+        Estadísticas de Backend Coffee del
+        {{ fechaInicio | date:'dd/MM/yyyy' }}
+        al
+        {{ fechaFin | date:'dd/MM/yyyy' }}.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      [disabled]="cargando()"
+      (click)="cargarDashboard()">
+      <i class="bi bi-arrow-clockwise"></i>
+      {{ cargando() ? 'Actualizando...' : 'Actualizar datos' }}
+    </button>
+  </div>
+
+  <!-- ERRORES -->
+  @if (error()) {
+    <div class="dashboard-error" role="alert">
+      <i class="bi bi-exclamation-triangle"></i>
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  @if (cargando() && !datosCargados()) {
+    <div class="dashboard-loading" role="status">
+      <i class="bi bi-arrow-repeat"></i>
+      Consultando estadísticas y pedidos en Django...
+    </div>
+  }
+
+  <!-- INDICADORES PRINCIPALES -->
+  <div class="stats-grid">
+
+    <article class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-cash-coin"></i>
+      </div>
+
+      <div class="stat-info">
+        <span>Ventas registradas</span>
+        <strong>
+          {{ ventasTotales() | currency:'MXN':'symbol':'1.2-2' }}
+        </strong>
+        <small>Ingresos del periodo consultado</small>
+      </div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-receipt-cutoff"></i>
+      </div>
+
+      <div class="stat-info">
+        <span>Pedidos registrados</span>
+        <strong>{{ totalPedidos() }}</strong>
+        <small>{{ pedidosHoy() }} registrados hoy</small>
+      </div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-graph-up-arrow"></i>
+      </div>
+
+      <div class="stat-info">
+        <span>Ticket promedio</span>
+        <strong>
+          {{ ticketPromedio() | currency:'MXN':'symbol':'1.2-2' }}
+        </strong>
+        <small>Promedio por venta registrada</small>
+      </div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-cup-hot"></i>
+      </div>
+
+      <div class="stat-info">
+        <span>Unidades vendidas</span>
+        <strong>{{ unidadesVendidas() }}</strong>
+        <small>Unidades de pedidos pagados del periodo</small>
+      </div>
+    </article>
+
+  </div>
+
+  <!-- ACTIVIDAD DEL DÍA -->
+  <section class="today-summary">
+
+    <div>
+      <div class="summary-icon">
+        <i class="bi bi-calendar-check"></i>
+      </div>
+
+      <div>
+        <h2>Actividad de hoy</h2>
+        <p>Pedidos registrados durante el día actual.</p>
+      </div>
+    </div>
+
+    <div class="today-results">
+
+      <div>
+        <span>Pedidos de hoy</span>
+        <strong>{{ pedidosHoy() }}</strong>
+      </div>
+
+      <div>
+        <span>Ventas registradas hoy</span>
+        <strong>
+          {{ ventasHoy() | currency:'MXN':'symbol':'1.2-2' }}
+        </strong>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- DISTRIBUCIÓN Y PRODUCTOS -->
+  <div class="dashboard-grid">
+
+    <!-- ESTADOS DE PEDIDOS -->
+    <section class="dashboard-card">
+
+      <div class="section-header">
+        <div>
+          <h2>Estado de los pedidos</h2>
+          <p>Distribución de los pedidos del periodo.</p>
+        </div>
+
+        <i class="bi bi-pie-chart"></i>
+      </div>
+
+      <div class="state-summary">
+
+        <div class="state-counter">
+          <strong>{{ pendientes() }}</strong>
+          <span>Pendientes</span>
+        </div>
+
+        <div class="state-counter">
+          <strong>{{ enPreparacion() }}</strong>
+          <span>En preparación</span>
+        </div>
+
+        <div class="state-counter">
+          <strong>{{ listos() }}</strong>
+          <span>Listos</span>
+        </div>
+
+        <div class="state-counter">
+          <strong>{{ entregados() }}</strong>
+          <span>Entregados</span>
+        </div>
+
+      </div>
+
+      <div class="chart-list">
+
+        @for (estado of distribucionEstados(); track estado.clase) {
+          <div class="chart-item">
+
+            <div class="chart-label">
+              <span>{{ estado.nombre }}</span>
+              <strong>{{ estado.cantidad }}</strong>
+            </div>
+
+            <div class="chart-track">
+              <div
+                class="chart-fill"
+                [class]="'fill-' + estado.clase"
+                [style.width.%]="estado.porcentaje">
+              </div>
+            </div>
+
+          </div>
+        }
+
+      </div>
+
+      @if (totalPedidos() === 0 && datosCargados()) {
+        <p class="empty-description">
+          No hay pedidos registrados en este periodo.
+        </p>
+      }
+
+    </section>
+
+    <!-- PRODUCTOS MÁS VENDIDOS -->
+    <section class="dashboard-card">
+
+      <div class="section-header">
+        <div>
+          <h2>Productos más vendidos</h2>
+          <p>Los cinco productos con más unidades vendidas del periodo.</p>
+        </div>
+
+        <i class="bi bi-bar-chart-line"></i>
+      </div>
+
+      <div class="popular-products">
+
+        @for (
+          producto of productosMasVendidos();
+          track producto.productoId;
+          let posicion = $index
+        ) {
+
+          <div class="popular-product">
+
+            <div class="popular-header">
+
+              <div class="product-name">
+                <span class="product-position">
+                  {{ posicion + 1 }}
+                </span>
+                <strong>{{ producto.nombre }}</strong>
+              </div>
+
+              <span class="units-label">
+                {{ producto.cantidad }} unidades
+              </span>
+            </div>
+
+            <div class="chart-track">
+              <div
+                class="chart-fill fill-product"
+                [style.width.%]="obtenerPorcentajeProducto(producto.cantidad)">
+              </div>
+            </div>
+
+            <span class="product-income">
+              Importe vendido:
+              {{ producto.importe | currency:'MXN':'symbol':'1.2-2' }}
+            </span>
+
+          </div>
+
+        } @empty {
+
+          <div class="empty-state">
+            <i class="bi bi-cup-hot"></i>
+            <strong>Sin productos vendidos</strong>
+            <p>No hay productos vendidos durante este periodo.</p>
+          </div>
+
+        }
+
+      </div>
+
+    </section>
+
+  </div>
+
+  <!-- ÚLTIMOS PEDIDOS -->
+  <section class="dashboard-card recent-orders">
+
+    <div class="section-header">
+      <div>
+        <h2>Últimos pedidos</h2>
+        <p>
+          Los seis pedidos más recientes registrados en el sistema,
+          independientemente del periodo estadístico.
+        </p>
+      </div>
+
+      <span class="results-count">
+        {{ ultimosPedidos().length }} pedidos
+      </span>
+    </div>
+
+    <div class="table-responsive">
+      <table class="orders-table">
+
+        <thead>
+          <tr>
+            <th>Pedido</th>
+            <th>Fecha</th>
+            <th>Cajero</th>
+            <th>Productos</th>
+            <th>Método de pago</th>
+            <th>Total</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          @for (pedido of ultimosPedidos(); track pedido.id) {
+
+            <tr>
+              <td class="order-id">#{{ pedido.id }}</td>
+
+              <td>
+                {{ pedido.fecha | date:'dd/MM/yyyy, h:mm a' }}
+              </td>
+
+              <td>{{ pedido.cajeroNombre }}</td>
+
+              <td>
+                {{ contarUnidades(pedido) }} unidades
+              </td>
+
+              <td>
+                {{ obtenerMetodoPago(pedido.metodoPago) }}
+              </td>
+
+              <td class="order-total">
+                {{ pedido.total | currency:'MXN':'symbol':'1.2-2' }}
+              </td>
+
+              <td>
+                <span
+                  class="status-badge"
+                  [class]="'status-' + pedido.estado">
+                  {{ obtenerEstado(pedido.estado) }}
+                </span>
+              </td>
+            </tr>
+
+          } @empty {
+
+            <tr>
+              <td colspan="7">
+                <div class="empty-state">
+                  <i class="bi bi-inbox"></i>
+                  <strong>No hay pedidos recientes</strong>
+                  <p>Los pedidos aparecerán después de registrar ventas.</p>
+                </div>
+              </td>
+            </tr>
+
+          }
+
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-footer">
+      <span>
+        Mostrando los seis pedidos más recientes como máximo.
+      </span>
+
+      <a href="/admin/pedidos" class="orders-link">
+        Ver todos los pedidos
+        <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+
+  </section>
+
+  <!-- ACLARACIÓN -->
+  <p class="dashboard-note">
+    <i class="bi bi-info-circle"></i>
+    Las estadísticas del periodo se consultan directamente en Django.
+    Las unidades vendidas y la tabla de pedidos recientes utilizan
+    los registros recuperados por el servicio de pedidos.
+    Las ventas registradas son operaciones del sistema,
+    no comprobantes fiscales.
+  </p>
+
+</div>

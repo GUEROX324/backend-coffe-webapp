@@ -1,0 +1,100 @@
+<div class="login-page">
+
+  <div class="login-container">
+
+    <!-- Encabezado -->
+    <div class="login-header">
+      <div class="brand-icon">
+        <i class="bi bi-cup-hot-fill"></i>
+      </div>
+
+      <h1>Backend Coffee</h1>
+      <p>Acceso para el personal</p>
+    </div>
+
+    <!-- Formulario -->
+    <div class="login-card">
+
+      <h2>Iniciar sesión</h2>
+      <p class="login-description">
+        Ingresa tus credenciales para continuar.
+      </p>
+
+      <form [formGroup]="formulario" (ngSubmit)="iniciarSesion()" novalidate>
+
+        <!-- Usuario -->
+        <div class="form-field">
+          <label for="usuario">Usuario</label>
+
+          <div class="input-wrapper">
+            <i class="bi bi-person"></i>
+
+            <input id="usuario" type="text" formControlName="usuario" placeholder="Ingresa tu usuario"
+              autocomplete="username">
+          </div>
+
+          @if (formulario.controls.usuario.touched && formulario.controls.usuario.hasError('required')) {
+          <small class="field-error">
+            Ingresa tu nombre de usuario.
+          </small>
+          }
+        </div>
+
+        <!-- Contraseña -->
+        <div class="form-field">
+          <label for="contrasena">Contraseña</label>
+
+          <div class="input-wrapper">
+            <i class="bi bi-lock"></i>
+
+            <input id="contrasena" [type]="mostrarContrasena() ? 'text' : 'password'" formControlName="contrasena"
+              placeholder="Ingresa tu contraseña" autocomplete="current-password">
+
+            <button type="button" class="password-toggle" (click)="alternarContrasena()"
+              [attr.aria-label]="mostrarContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+
+              <i [class]="mostrarContrasena() ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+            </button>
+          </div>
+
+          @if (formulario.controls.contrasena.touched && formulario.controls.contrasena.hasError('required')) {
+          <small class="field-error">
+            Ingresa tu contraseña.
+          </small>
+          }
+        </div>
+
+        <!-- Error de autenticación -->
+        @if (error()) {
+        <div class="login-error" role="alert">
+          <i class="bi bi-exclamation-circle"></i>
+          <span>{{ error() }}</span>
+        </div>
+        }
+
+
+
+        <!-- Botón -->
+        <button type="submit" class="login-button" [disabled]="cargando()">
+          <span>{{ cargando() ? 'Iniciando sesión...' : 'Iniciar sesión' }}</span>
+          <i class="bi" [class.bi-arrow-right]="!cargando()" [class.bi-arrow-repeat]="cargando()"></i>
+        </button>
+
+
+      </form>
+
+    </div>
+
+    <!-- Acceso al menú público -->
+    <a routerLink="/menu" class="back-link">
+      <i class="bi bi-arrow-left"></i>
+      Volver al menú
+    </a>
+
+    <p class="login-footer">
+      Backend Coffee · Sistema de gestión
+    </p>
+
+  </div>
+
+</div>

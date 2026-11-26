@@ -1,0 +1,284 @@
+
+:host {
+  display: block;
+}
+
+.cocina-layout {
+  --coffee-accent: #c99b6b;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+
+  background: var(--coffee-bg);
+  color: var(--coffee-text);
+
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+// ==========================================
+// BARRA SUPERIOR
+// ==========================================
+
+.cocina-header {
+  min-height: 76px;
+  padding: 15px 30px;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+
+  background: var(--coffee-sidebar);
+  color: #fff;
+}
+
+.header-brand,
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.header-brand {
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+
+  i {
+    font-size: 30px;
+    color: var(--coffee-accent);
+  }
+}
+
+.header-user {
+  color: #fff;
+  font-size: 15px;
+}
+
+.user-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+
+  display: grid;
+  place-items: center;
+
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--coffee-accent);
+
+  i {
+    font-size: 23px;
+  }
+}
+
+// ==========================================
+// NAVEGACIÓN
+// ==========================================
+
+.cocina-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  min-height: 72px;
+  padding: 12px 30px;
+
+  background: var(--coffee-surface);
+  border-bottom: 1px solid var(--coffee-border);
+
+  a {
+    min-height: 48px;
+    padding: 12px 22px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    border-radius: 10px;
+    text-decoration: none;
+
+    color: var(--coffee-text-secondary);
+    font-weight: 600;
+    font-size: 16px;
+
+    transition: background 0.2s ease, color 0.2s ease;
+
+    i {
+      font-size: 22px;
+    }
+
+    &:hover {
+      background: var(--coffee-surface-secondary);
+      color: var(--coffee-text);
+    }
+
+    &.active {
+      background: var(--coffee-primary);
+      color: #fff;
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--coffee-primary);
+      outline-offset: 3px;
+    }
+  }
+}
+
+// ==========================================
+// CONTENIDO
+// ==========================================
+
+.cocina-content {
+  flex: 1;
+  min-width: 0;
+  padding: 30px;
+
+  background: var(--coffee-bg);
+  color: var(--coffee-text);
+}
+
+// ==========================================
+// BOTÓN DE CERRAR SESIÓN
+// ==========================================
+
+.logout-button {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+
+  display: grid;
+  place-items: center;
+
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+
+  cursor: pointer;
+
+  i {
+    font-size: 20px;
+  }
+
+  &:hover {
+    background: #b94b4b;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--coffee-primary);
+    outline-offset: 3px;
+  }
+}
+
+// ==========================================
+// BOTÓN PARA CAMBIAR TEMA
+// ==========================================
+
+.theme-toggle,
+.theme-button {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+
+  display: grid;
+  place-items: center;
+
+  background: var(--coffee-surface-secondary);
+  color: var(--coffee-text);
+
+  border: 1px solid var(--coffee-border);
+  border-radius: 10px;
+
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+
+  i {
+    font-size: 19px;
+  }
+
+  &:hover {
+    background: var(--coffee-primary);
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--coffee-primary);
+    outline-offset: 2px;
+  }
+}
+
+// ==========================================
+// TABLETS
+// ==========================================
+
+@media (max-width: 991px) {
+  .cocina-header {
+    padding: 15px 20px;
+  }
+
+  .cocina-nav {
+    padding: 12px 20px;
+  }
+
+  .cocina-content {
+    padding: 20px;
+  }
+}
+
+// ==========================================
+// MÓVILES
+// ==========================================
+
+@media (max-width: 576px) {
+  .cocina-header {
+    min-height: 65px;
+    padding: 12px 15px;
+  }
+
+  .header-brand {
+    font-size: 17px;
+    gap: 8px;
+
+    i {
+      font-size: 24px;
+    }
+  }
+
+  .header-user {
+    gap: 8px;
+  }
+
+  .user-role {
+    display: none;
+  }
+
+  .user-avatar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .cocina-nav {
+    padding: 10px 15px;
+  }
+
+  .cocina-nav a {
+    flex: 1;
+    justify-content: center;
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  .cocina-content {
+    padding: 15px;
+  }
+
+  .logout-button,
+  .theme-toggle,
+  .theme-button {
+    width: 40px;
+    height: 40px;
+  }
+}

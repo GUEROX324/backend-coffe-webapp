@@ -1,0 +1,163 @@
+
+<div class="colaborador-layout">
+
+  <!-- Fondo oscuro del menú responsive -->
+  @if (menuAbierto()) {
+    <button
+      type="button"
+      class="menu-overlay"
+      aria-label="Cerrar menú de navegación"
+      (click)="cerrarMenu()">
+    </button>
+  }
+
+  <!-- Sidebar -->
+  <aside
+    class="sidebar"
+    id="colaborador-sidebar"
+    [class.sidebar-open]="menuAbierto()">
+
+    <div class="sidebar-brand">
+      <i class="bi bi-cup-hot-fill"></i>
+      <span>Backend Coffee</span>
+    </div>
+
+    <div class="sidebar-section">
+      <span class="section-title">COLABORADOR</span>
+
+      <nav aria-label="Navegación de colaboradores">
+
+        <a
+          routerLink="/colaborador/pos"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="cerrarMenu()">
+          <i class="bi bi-cart3"></i>
+          <span>Punto de venta</span>
+        </a>
+
+        <a
+          routerLink="/colaborador/entregas"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="cerrarMenu()">
+          <i class="bi bi-bag-check"></i>
+          <span>Entregas</span>
+        </a>
+
+        <a
+          routerLink="/colaborador/historial"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="cerrarMenu()">
+          <i class="bi bi-clock-history"></i>
+          <span>Historial</span>
+        </a>
+
+        <a
+          routerLink="/colaborador/caja"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="cerrarMenu()">
+          <i class="bi bi-wallet2"></i>
+          <span>Caja</span>
+        </a>
+
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <a routerLink="/menu" (click)="cerrarMenu()">
+        <i class="bi bi-shop"></i>
+        <span>Menú público</span>
+      </a>
+    </div>
+
+  </aside>
+
+  <!-- Contenido principal -->
+  <div class="colaborador-main">
+
+    <!-- Barra superior -->
+    <header class="topbar">
+
+      <div class="topbar-brand">
+
+        <!-- Botón del menú responsive -->
+        <button
+          type="button"
+          class="menu-toggle"
+          [attr.aria-expanded]="menuAbierto()"
+          aria-controls="colaborador-sidebar"
+          [attr.aria-label]="menuAbierto() ? 'Cerrar menú' : 'Abrir menú'"
+          (click)="alternarMenu()">
+
+          <i [class]="menuAbierto() ? 'bi bi-x-lg' : 'bi bi-list'"></i>
+        </button>
+
+        <i class="bi bi-cup-hot-fill"></i>
+        <span>Backend Coffee</span>
+      </div>
+
+      <div class="topbar-user">
+
+        <!-- Cambiar tema -->
+        <button
+          type="button"
+          class="theme-toggle"
+          (click)="theme.alternarTema()"
+          [attr.aria-label]="theme.tema() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro'"
+          [attr.title]="theme.tema() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro'">
+
+          <i [class]="theme.tema() === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill'"></i>
+        </button>
+
+        <!-- Nombre -->
+        <span>{{ auth.usuario()?.nombre }}</span>
+
+        <!-- Avatar -->
+        <div class="user-avatar" aria-hidden="true">
+          <i class="bi bi-person-fill"></i>
+        </div>
+
+        <!-- Cerrar sesión -->
+        <button
+          type="button"
+          class="logout-button"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+          (click)="cerrarSesion()">
+
+          <i class="bi bi-box-arrow-right"></i>
+        </button>
+
+      </div>
+    </header>
+
+    <!-- Pantallas -->
+    <main class="colaborador-content">
+      <router-outlet></router-outlet>
+    </main>
+
+    <!-- Navegación inferior -->
+    <nav class="bottom-nav" aria-label="Navegación móvil">
+
+      <a
+        routerLink="/colaborador/pos"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="cerrarMenu()">
+
+        <i class="bi bi-cart3"></i>
+        <span>Ventas</span>
+      </a>
+
+      <a routerLink="/menu" (click)="cerrarMenu()">
+        <i class="bi bi-shop"></i>
+        <span>Menú</span>
+      </a>
+
+    </nav>
+
+  </div>
+</div>

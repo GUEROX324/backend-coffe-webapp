@@ -1,0 +1,93 @@
+
+<div class="cliente-layout">
+
+  <!-- Barra superior -->
+  <header class="cliente-header">
+
+    <div class="header-container">
+
+      <!-- Marca -->
+      <a class="brand" routerLink="/menu">
+        <i class="bi bi-cup-hot-fill"></i>
+        <span>Backend Coffee</span>
+      </a>
+
+      <!-- Navegación de escritorio -->
+      <nav class="desktop-nav" aria-label="Navegación principal">
+
+        <a
+          routerLink="/menu"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }">
+
+          <i class="bi bi-grid"></i>
+          <span>Menú</span>
+        </a>
+
+        <a
+          routerLink="/login"
+          routerLinkActive="active">
+
+          <i class="bi bi-person-circle"></i>
+          <span>Ingresar</span>
+        </a>
+
+      </nav>
+
+      <!-- Acciones -->
+      <div class="header-actions">
+
+        <!-- Cambiar tema -->
+        <button
+          type="button"
+          class="theme-toggle"
+          (click)="theme.alternarTema()"
+          [attr.aria-label]="theme.tema() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro'"
+          [attr.title]="theme.tema() === 'dark' ? 'Tema claro' : 'Tema oscuro'">
+
+          <i [class]="theme.tema() === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill'"></i>
+
+        </button>
+
+        <span class="welcome-text">
+          Bienvenido
+        </span>
+
+        <div class="user-avatar" aria-hidden="true">
+          <i class="bi bi-person"></i>
+        </div>
+
+      </div>
+
+    </div>
+
+  </header>
+
+  <!-- Pantallas de clientes -->
+  <main class="cliente-content">
+    <router-outlet></router-outlet>
+  </main>
+
+  <!-- Navegación inferior móvil -->
+  <nav class="bottom-nav" aria-label="Navegación móvil">
+
+    <a
+      routerLink="/menu"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }">
+
+      <i class="bi bi-grid"></i>
+      <span>Menú</span>
+    </a>
+
+    <a
+      routerLink="/login"
+      routerLinkActive="active">
+
+      <i class="bi bi-person-circle"></i>
+      <span>Ingresar</span>
+    </a>
+
+  </nav>
+
+</div>

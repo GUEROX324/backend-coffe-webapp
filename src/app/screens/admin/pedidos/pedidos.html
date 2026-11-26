@@ -1,0 +1,279 @@
+<div class="pedidos-page">
+
+  <!-- Encabezado -->
+  <div class="page-header">
+    <div>
+      <h1>Gestión de pedidos</h1>
+      <p>Consulta y da seguimiento a los pedidos registrados.</p>
+    </div>
+
+    <span class="demo-label">
+      <i class="bi bi-info-circle"></i>
+      Datos de prueba
+    </span>
+  </div>
+
+  <!-- Indicadores -->
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-receipt"></i>
+      </div>
+      <div>
+        <span>Total de pedidos</span>
+        <strong>{{ totalPedidos() }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-hourglass-split"></i>
+      </div>
+      <div>
+        <span>Pendientes</span>
+        <strong>{{ pendientes() }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-fire"></i>
+      </div>
+      <div>
+        <span>En preparación</span>
+        <strong>{{ preparacion() }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-check-circle"></i>
+      </div>
+      <div>
+        <span>Listos / Entregados</span>
+        <strong>{{ listos() + entregados() }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resumen monetario -->
+  <div class="sales-summary">
+    <div>
+      <span>Importe acumulado de pedidos de prueba</span>
+      <strong>{{ ventasSimuladas() | currency:'MXN':'symbol':'1.2-2' }}</strong>
+    </div>
+    <p>No representa ingresos reales ni un corte de caja.</p>
+  </div>
+
+  <!-- Listado -->
+  <section class="orders-card">
+
+    <div class="section-header">
+      <div>
+        <h2>Pedidos registrados</h2>
+        <p>Consulta los pedidos y sus detalles.</p>
+      </div>
+
+      <span class="results-count">
+        {{ pedidosFiltrados().length }} resultados
+      </span>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filters">
+
+      <div class="search-field">
+        <i class="bi bi-search"></i>
+
+        <input
+          type="search"
+          placeholder="Buscar por pedido o cajero"
+          aria-label="Buscar pedidos"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)">
+      </div>
+
+      <select
+        aria-label="Filtrar por estado"
+        [ngModel]="filtroEstado()"
+        (ngModelChange)="filtroEstado.set($event)">
+        <option value="todos">Todos los estados</option>
+        <option value="pendiente">Pendientes</option>
+        <option value="preparacion">En preparación</option>
+        <option value="listo">Listos</option>
+        <option value="entregado">Entregados</option>
+      </select>
+
+      <select
+        aria-label="Filtrar por método de pago"
+        [ngModel]="filtroPago()"
+        (ngModelChange)="filtroPago.set($event)">
+        <option value="todos">Todos los pagos</option>
+        <option value="efectivo">Efectivo</option>
+        <option value="terminal">Terminal</option>
+      </select>
+
+      <button type="button" class="clear-button" (click)="limpiarFiltros()">
+        <i class="bi bi-arrow-counterclockwise"></i>
+        Limpiar
+      </button>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-responsive">
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th>Pedido</th>
+            <th>Fecha</th>
+            <th>Cajero</th>
+            <th>Productos</th>
+            <th>Método de pago</th>
+            <th>Total</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (pedido of pedidosFiltrados(); track pedido.id) {
+            <tr>
+              <td class="order-id">#{{ pedido.id }}</td>
+              <td>{{ pedido.fecha | date:'dd/MM/yyyy, h:mm a' }}</td>
+              <td>{{ pedido.cajeroNombre }}</td>
+              <td>{{ pedido.productos.length }} tipos</td>
+              <td>{{ obtenerMetodoPago(pedido.metodoPago) }}</td>
+              <td class="order-total">
+                {{ pedido.total | currency:'MXN':'symbol':'1.2-2' }}
+              </td>
+              <td>
+                <span class="status-badge" [class]="'status-' + pedido.estado">
+                  {{ obtenerEstado(pedido.estado) }}
+                </span>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="detail-button"
+                  (click)="verDetalle(pedido)"
+                  [attr.aria-label]="'Ver detalle del pedido ' + pedido.id">
+                  <i class="bi bi-eye"></i>
+                  Ver detalle
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8">
+                <div class="empty-state">
+                  <i class="bi bi-inbox"></i>
+                  <strong>No se encontraron pedidos</strong>
+                  <span>Registra un pedido desde el POS o modifica los filtros.</span>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+  </section>
+</div>
+
+<!-- Detalle del pedido -->
+@if (pedidoActual(); as pedido) {
+  <div class="detail-overlay">
+    <section
+      class="detail-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-title">
+
+      <div class="modal-header">
+        <div>
+          <h2 id="detail-title">Pedido #{{ pedido.id }}</h2>
+          <p>{{ pedido.fecha | date:'dd/MM/yyyy, h:mm a' }}</p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-close"
+          (click)="cerrarDetalle()"
+          aria-label="Cerrar detalle">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+
+        <div class="detail-grid">
+          <div>
+            <span>Cajero</span>
+            <strong>{{ pedido.cajeroNombre }}</strong>
+          </div>
+          <div>
+            <span>Estado</span>
+            <strong>{{ obtenerEstado(pedido.estado) }}</strong>
+          </div>
+          <div>
+            <span>Método de pago</span>
+            <strong>{{ obtenerMetodoPago(pedido.metodoPago) }}</strong>
+          </div>
+          <div>
+            <span>Confirmación</span>
+            <strong>{{ pedido.pagoConfirmado ? 'Pago simulado confirmado' : 'No confirmado' }}</strong>
+          </div>
+        </div>
+
+        <h3>Productos del pedido</h3>
+
+        <div class="detail-products">
+          @for (producto of pedido.productos; track producto.productoId) {
+            <div class="detail-product">
+              <div>
+                <strong>{{ producto.nombre }}</strong>
+                <span>
+                  {{ producto.cantidad }} ×
+                  {{ producto.precioUnitario | currency:'MXN':'symbol':'1.2-2' }}
+                </span>
+              </div>
+
+              <strong>{{ producto.subtotal | currency:'MXN':'symbol':'1.2-2' }}</strong>
+            </div>
+          }
+        </div>
+
+        <div class="detail-total">
+          <span>Total del pedido</span>
+          <strong>{{ pedido.total | currency:'MXN':'symbol':'1.2-2' }}</strong>
+        </div>
+
+        @if (pedido.metodoPago === 'efectivo') {
+          <div class="cash-details">
+            <div>
+              <span>Efectivo recibido</span>
+              <strong>{{ pedido.efectivoRecibido | currency:'MXN':'symbol':'1.2-2' }}</strong>
+            </div>
+            <div>
+              <span>Cambio entregado</span>
+              <strong>{{ pedido.cambio | currency:'MXN':'symbol':'1.2-2' }}</strong>
+            </div>
+          </div>
+        }
+
+        <p class="demo-note">
+          <i class="bi bi-info-circle"></i>
+          Este pedido corresponde a una operación de prueba.
+        </p>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="close-button" (click)="cerrarDetalle()">
+          Cerrar
+        </button>
+      </div>
+
+    </section>
+  </div>
+}

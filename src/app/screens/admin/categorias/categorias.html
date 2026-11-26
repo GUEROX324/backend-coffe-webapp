@@ -1,0 +1,437 @@
+
+<div class="categorias-page">
+
+  <!-- ENCABEZADO -->
+  <div class="page-header">
+    <div>
+      <h1>Gestión de categorías</h1>
+      <p>Organiza los productos del catálogo de Backend Coffee.</p>
+    </div>
+  </div>
+
+  <!-- INDICADORES -->
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-tags"></i>
+      </div>
+      <div>
+        <span>Total de categorías</span>
+        <strong>{{ totalCategorias() }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-check-circle"></i>
+      </div>
+      <div>
+        <span>Activas</span>
+        <strong>{{ totalActivas() }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-x-circle"></i>
+      </div>
+      <div>
+        <span>Inactivas</span>
+        <strong>{{ totalInactivas() }}</strong>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MENSAJE -->
+  @if (mensaje()) {
+    <div class="result-message" role="status">
+      <i class="bi bi-check-circle"></i>
+      <span>{{ mensaje() }}</span>
+
+      <button
+        type="button"
+        aria-label="Cerrar mensaje"
+        (click)="mensaje.set('')">
+        <i class="bi bi-x"></i>
+      </button>
+    </div>
+  }
+
+  <!-- ERROR -->
+  @if (error() && !formularioAbierto()) {
+    <div class="form-error" role="alert">
+      <i class="bi bi-exclamation-circle"></i>
+      <span>{{ error() }}</span>
+
+      <button
+        type="button"
+        aria-label="Cerrar error"
+        (click)="error.set('')">
+        <i class="bi bi-x"></i>
+      </button>
+    </div>
+  }
+
+  <!-- LISTADO -->
+  <section class="categories-card">
+
+    <div class="section-header">
+      <div>
+        <h2>Categorías registradas</h2>
+        <p>Consulta y administra las categorías.</p>
+      </div>
+
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="operacionEnCurso()"
+        (click)="nuevaCategoria()">
+        <i class="bi bi-plus-lg"></i>
+        Nueva categoría
+      </button>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="filters">
+
+      <div class="search-field">
+        <i class="bi bi-search"></i>
+        <input
+          type="search"
+          aria-label="Buscar categorías"
+          placeholder="Buscar por nombre o descripción"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)">
+      </div>
+
+      <select
+        aria-label="Filtrar por estado"
+        [ngModel]="filtroEstado()"
+        (ngModelChange)="filtroEstado.set($event)">
+        <option value="todas">Todas las categorías</option>
+        <option value="activas">Activas</option>
+        <option value="inactivas">Inactivas</option>
+      </select>
+
+      <button
+        type="button"
+        class="clear-button"
+        (click)="limpiarFiltros()">
+        <i class="bi bi-arrow-counterclockwise"></i>
+        Limpiar
+      </button>
+    </div>
+
+    <div class="results-count">
+      {{ categoriasFiltradas().length }} resultados
+    </div>
+
+    @if (cargandoCategorias()) {
+      <div class="empty-state" role="status">
+        <i class="bi bi-arrow-repeat"></i>
+        <strong>Cargando categorías...</strong>
+        <span>Consultando los registros de Backend Coffee.</span>
+      </div>
+    } @else {
+
+      <div class="table-responsive">
+        <table class="categories-table">
+
+          <thead>
+            <tr>
+              <th>Categoría</th>
+              <th>Productos</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (
+              categoria of categoriasFiltradas();
+              track categoria.id
+            ) {
+              <tr>
+                <td>
+                  <div class="category-cell">
+                    <div class="category-icon">
+                      <i class="bi bi-tag"></i>
+                    </div>
+
+                    <div class="category-info">
+                      <strong>{{ categoria.nombre }}</strong>
+                      <span>{{ categoria.descripcion }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  {{ catalogo.contarProductosCategoria(categoria.id) }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="categoria.activa"
+                    [class.inactive]="!categoria.activa">
+                    <i
+                      [class]="categoria.activa
+                        ? 'bi bi-check-circle'
+                        : 'bi bi-x-circle'">
+                    </i>
+                    {{ categoria.activa ? 'Activa' : 'Inactiva' }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="table-actions">
+                    <button
+                      type="button"
+                      class="edit-button"
+                      [disabled]="operacionEnCurso()"
+                      (click)="editarCategoria(categoria)"
+                      [attr.aria-label]="'Editar ' + categoria.nombre">
+                      <i class="bi bi-pencil-square"></i>
+                      Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="delete-button"
+                      [disabled]="operacionEnCurso()"
+                      (click)="solicitarEliminar(categoria)"
+                      [attr.aria-label]="'Eliminar ' + categoria.nombre">
+                      <i class="bi bi-trash3"></i>
+                      Eliminar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+            } @empty {
+              <tr>
+                <td colspan="4">
+                  <div class="empty-state">
+                    <i class="bi bi-search"></i>
+                    <strong>No se encontraron categorías</strong>
+                    <span>
+                      No hay categorías que coincidan con los filtros.
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+
+        </table>
+      </div>
+    }
+
+  </section>
+</div>
+
+<!-- FORMULARIO -->
+@if (formularioAbierto()) {
+  <div class="modal-overlay">
+
+    <section
+      class="category-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="category-modal-title">
+
+      <div class="modal-header">
+        <div>
+          <h2 id="category-modal-title">
+            {{ tituloFormulario() }}
+          </h2>
+          <p>Completa los datos de la categoría.</p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Cerrar formulario"
+          [disabled]="guardando()"
+          (click)="cerrarFormulario()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <form
+        [formGroup]="formulario"
+        (ngSubmit)="guardarCategoria()"
+        novalidate>
+
+        <div class="modal-body">
+
+          <div class="form-field">
+            <label for="categoria-nombre">
+              Nombre de la categoría *
+            </label>
+
+            <input
+              id="categoria-nombre"
+              type="text"
+              formControlName="nombre"
+              maxlength="80"
+              placeholder="Ej. Postres"
+              [readOnly]="guardando()">
+
+            @if (
+              formulario.controls.nombre.touched &&
+              (
+                formulario.controls.nombre.invalid ||
+                !formulario.controls.nombre.value.trim()
+              )
+            ) {
+              <small class="field-error">
+                Ingresa un nombre válido, máximo 80 caracteres.
+              </small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="categoria-descripcion">
+              Descripción *
+            </label>
+
+            <textarea
+              id="categoria-descripcion"
+              formControlName="descripcion"
+              rows="3"
+              maxlength="300"
+              placeholder="Describe brevemente la categoría"
+              [readOnly]="guardando()">
+            </textarea>
+
+            @if (
+              formulario.controls.descripcion.touched &&
+              (
+                formulario.controls.descripcion.invalid ||
+                !formulario.controls.descripcion.value.trim()
+              )
+            ) {
+              <small class="field-error">
+                Ingresa una descripción válida, máximo 300 caracteres.
+              </small>
+            }
+          </div>
+
+          <div class="availability-field">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                formControlName="activa">
+              <span>Categoría activa</span>
+            </label>
+
+            <p>
+              Si desactivas esta categoría, sus productos
+              permanecerán registrados, pero dejarán de
+              considerarse disponibles para la venta.
+            </p>
+          </div>
+
+          @if (error()) {
+            <div class="form-error" role="alert">
+              <i class="bi bi-exclamation-circle"></i>
+              {{ error() }}
+            </div>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="guardando()"
+            (click)="cerrarFormulario()">
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="guardando() || formulario.invalid">
+            <i class="bi bi-check-lg"></i>
+
+            @if (guardando()) {
+              Guardando...
+            } @else {
+              {{ categoriaEditando() === null
+                ? 'Registrar categoría'
+                : 'Guardar cambios' }}
+            }
+          </button>
+        </div>
+
+      </form>
+    </section>
+  </div>
+}
+
+<!-- CONFIRMAR ELIMINACIÓN -->
+@if (categoriaPorEliminar(); as categoria) {
+  <div class="modal-overlay">
+
+    <section
+      class="category-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-category-title">
+
+      <div class="modal-header">
+        <div>
+          <h2 id="delete-category-title">
+            Eliminar categoría
+          </h2>
+          <p>Esta acción no se puede deshacer.</p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-close"
+          [disabled]="eliminando()"
+          (click)="cancelarEliminar()"
+          aria-label="Cancelar eliminación">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p>
+          ¿Seguro que deseas eliminar
+          <strong>{{ categoria.nombre }}</strong>?
+        </p>
+
+        <p>
+          Solo se permitirá eliminarla si no tiene
+          productos relacionados.
+        </p>
+      </div>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="cancel-button"
+          [disabled]="eliminando()"
+          (click)="cancelarEliminar()">
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="delete-button"
+          [disabled]="eliminando()"
+          (click)="confirmarEliminar()">
+          <i class="bi bi-trash3"></i>
+          {{ eliminando() ? 'Eliminando...' : 'Sí, eliminar' }}
+        </button>
+      </div>
+
+    </section>
+  </div>
+}

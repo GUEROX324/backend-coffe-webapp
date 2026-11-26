@@ -1,0 +1,70 @@
+
+<div class="cocina-layout">
+
+  <!-- Barra superior -->
+  <header class="cocina-header">
+
+    <div class="header-brand">
+      <i class="bi bi-cup-hot-fill"></i>
+      <span>Backend Coffee</span>
+    </div>
+
+    <div class="header-user">
+
+      <!-- Cambiar tema -->
+      <button
+        type="button"
+        class="theme-toggle"
+        (click)="theme.alternarTema()"
+        [attr.aria-label]="theme.tema() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro'"
+        [attr.title]="theme.tema() === 'dark' ? 'Tema claro' : 'Tema oscuro'">
+
+        <i [class]="theme.tema() === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill'"></i>
+      </button>
+
+      <!-- Nombre del trabajador -->
+      <span class="user-role">
+        {{ auth.usuario()?.nombre }}
+      </span>
+
+      <!-- Avatar -->
+      <div class="user-avatar" aria-hidden="true">
+        <i class="bi bi-person-fill"></i>
+      </div>
+
+      <!-- Cerrar sesión -->
+      <button
+        type="button"
+        class="logout-button"
+        (click)="cerrarSesion()"
+        aria-label="Cerrar sesión"
+        title="Cerrar sesión">
+
+        <i class="bi bi-box-arrow-right"></i>
+      </button>
+
+    </div>
+
+  </header>
+
+  <!-- Navegación de cocina -->
+  <nav class="cocina-nav" aria-label="Navegación de cocina">
+
+    <a
+      routerLink="/cocina/pedidos"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }">
+
+      <i class="bi bi-clipboard-check"></i>
+      <span>Mis preparaciones</span>
+
+    </a>
+
+  </nav>
+
+  <!-- Contenido de las pantallas -->
+  <main class="cocina-content">
+    <router-outlet></router-outlet>
+  </main>
+
+</div>

@@ -1,0 +1,508 @@
+
+<div class="pos-page">
+
+  <!-- Encabezado -->
+  <div class="page-header">
+    <div>
+      <h1>Punto de venta</h1>
+      <p>Selecciona los productos para preparar una nueva venta.</p>
+    </div>
+  </div>
+
+  <div class="deliveries-shortcut">
+    <a href="/colaborador/entregas" class="deliveries-link">
+      <i class="bi bi-bag-check"></i>
+      Consultar pedidos listos para entregar
+      <i class="bi bi-arrow-right"></i>
+    </a>
+  </div>
+
+  <!-- Mensajes -->
+  @if (mensaje()) {
+    <div class="result-message" role="status">
+      <i class="bi bi-info-circle"></i>
+      <span>{{ mensaje() }}</span>
+
+      <button
+        type="button"
+        (click)="mensaje.set('')"
+        aria-label="Cerrar mensaje">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="payment-error" role="alert">
+      <i class="bi bi-exclamation-triangle"></i>
+      <span>{{ error() }}</span>
+
+      <button
+        type="button"
+        (click)="error.set('')"
+        aria-label="Cerrar error">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  }
+
+  <!-- Último pedido -->
+  @if (ultimoPedido(); as pedido) {
+    <section class="order-confirmation">
+      <div>
+        <strong>
+          <i class="bi bi-check-circle-fill"></i>
+          Pedido #{{ pedido.id }} registrado
+        </strong>
+
+        <p>
+          Pago registrado en el sistema · Estado:
+          {{ pedido.estado === 'pendiente' ? 'Pendiente' : pedido.estado }}
+        </p>
+      </div>
+
+      <span>
+        {{ pedido.total | currency:'MXN':'symbol':'1.2-2' }}
+      </span>
+    </section>
+  }
+
+  <div class="pos-grid">
+
+    <!-- Catálogo -->
+    <section class="catalog-panel">
+
+      <div class="panel-header">
+        <div>
+          <h2>Productos</h2>
+          <p>Agrega bebidas y alimentos a la venta.</p>
+        </div>
+
+        <span class="products-count">
+          {{ productosFiltrados().length }} disponibles
+        </span>
+      </div>
+
+      <div class="search-field">
+        <i class="bi bi-search"></i>
+
+        <input
+          type="search"
+          placeholder="Buscar producto..."
+          aria-label="Buscar productos"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)">
+      </div>
+
+      <!-- Categorías -->
+      <div class="categories-list">
+
+        <button
+          type="button"
+          class="category-button"
+          [class.active]="categoriaSeleccionada() === 0"
+          [attr.aria-pressed]="categoriaSeleccionada() === 0"
+          (click)="seleccionarCategoria(0)">
+          Todos
+        </button>
+
+        @for (categoria of catalogo.categoriasActivas(); track categoria.id) {
+          <button
+            type="button"
+            class="category-button"
+            [class.active]="categoriaSeleccionada() === categoria.id"
+            [attr.aria-pressed]="categoriaSeleccionada() === categoria.id"
+            (click)="seleccionarCategoria(categoria.id)">
+            {{ categoria.nombre }}
+          </button>
+        }
+
+      </div>
+
+      <!-- Productos -->
+      <div class="products-grid">
+
+        @if (cargandoCatalogo()) {
+          <div class="empty-products" role="status">
+            <i class="bi bi-arrow-repeat"></i>
+            <strong>Cargando productos...</strong>
+            <p>Consultando el catálogo de Backend Coffee.</p>
+          </div>
+        } @else {
+
+          @for (producto of productosFiltrados(); track producto.id) {
+            <article class="product-card">
+
+              <div class="product-image">
+                @if (producto.imagen) {
+                  <img
+                    [src]="producto.imagen"
+                    [alt]="producto.nombre"
+                    loading="lazy">
+                } @else {
+                  <i
+                    [class]="obtenerIcono(producto)"
+                    aria-hidden="true"></i>
+                }
+              </div>
+
+              <div class="product-info">
+                <span class="product-category">
+                  {{ obtenerCategoria(producto.categoriaId) }}
+                </span>
+
+                <h3>{{ producto.nombre }}</h3>
+                <p>{{ producto.descripcion }}</p>
+
+                <div class="product-footer">
+                  <strong>
+                    {{ producto.precio | currency:'MXN':'symbol':'1.2-2' }}
+                  </strong>
+
+                  <button
+                    type="button"
+                    class="add-button"
+                    [disabled]="procesando() || totalUnidades() >= 30"
+                    (click)="agregarProducto(producto)"
+                    [attr.aria-label]="'Agregar ' + producto.nombre">
+                    <i class="bi bi-plus-lg"></i>
+                    Agregar
+                  </button>
+                </div>
+              </div>
+
+            </article>
+          } @empty {
+            <div class="empty-products">
+              <i class="bi bi-search"></i>
+              <strong>No se encontraron productos</strong>
+              <p>Prueba otra búsqueda o categoría.</p>
+
+              <button
+                type="button"
+                (click)="limpiarFiltros()">
+                Mostrar todos
+              </button>
+            </div>
+          }
+
+        }
+      </div>
+    </section>
+
+    <!-- Venta actual -->
+    <aside class="cart-panel">
+
+      <div class="cart-header">
+        <div>
+          <h2>Venta actual</h2>
+          <p>Productos seleccionados</p>
+        </div>
+
+        <div class="cart-icon">
+          <i class="bi bi-cart3"></i>
+        </div>
+      </div>
+
+      <div class="cart-items">
+
+        @for (item of detalleCarrito(); track item.productoId) {
+          <div class="cart-item">
+
+            <div class="cart-item-header">
+              <div>
+                <strong>{{ item.nombre }}</strong>
+
+                <span class="item-price">
+                  {{ item.precio | currency:'MXN':'symbol':'1.2-2' }} c/u
+                </span>
+              </div>
+
+              <button
+                type="button"
+                class="remove-button"
+                [disabled]="procesando()"
+                (click)="quitarProducto(item.productoId)"
+                [attr.aria-label]="'Quitar ' + item.nombre">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </div>
+
+            @if (!item.disponible) {
+              <div class="unavailable-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+                Producto no disponible. Retíralo para continuar.
+              </div>
+            }
+
+            <div class="cart-item-footer">
+
+              <div class="quantity-control">
+                <button
+                  type="button"
+                  [disabled]="procesando()"
+                  (click)="disminuirCantidad(item.productoId)"
+                  [attr.aria-label]="'Disminuir cantidad de ' + item.nombre">
+                  <i class="bi bi-dash"></i>
+                </button>
+
+                <span>{{ item.cantidad }}</span>
+
+                <button
+                  type="button"
+                  [disabled]="procesando() || !item.disponible || totalUnidades() >= 30"
+                  (click)="aumentarCantidad(item.productoId)"
+                  [attr.aria-label]="'Aumentar cantidad de ' + item.nombre">
+                  <i class="bi bi-plus"></i>
+                </button>
+              </div>
+
+              <strong>
+                {{ item.subtotal | currency:'MXN':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+
+          </div>
+        } @empty {
+          <div class="empty-cart">
+            <i class="bi bi-cart-x"></i>
+            <strong>Tu venta está vacía</strong>
+            <p>Selecciona productos del catálogo para comenzar.</p>
+          </div>
+        }
+
+      </div>
+
+      <!-- Totales -->
+      <div class="cart-summary">
+
+        <div class="summary-row">
+          <span>Unidades disponibles</span>
+          <strong>{{ totalUnidades() }} / 30</strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <strong>
+            {{ subtotal() | currency:'MXN':'symbol':'1.2-2' }}
+          </strong>
+        </div>
+
+        @if (hayProductosNoDisponibles()) {
+          <p class="cart-warning">
+            Hay productos no disponibles. Retíralos antes de continuar.
+          </p>
+        }
+
+        <div class="summary-total">
+          <span>Total preliminar</span>
+          <strong>
+            {{ total() | currency:'MXN':'symbol':'1.2-2' }}
+          </strong>
+        </div>
+
+        <button
+          type="button"
+          class="checkout-button"
+          [disabled]="!puedeContinuar()"
+          (click)="continuarVenta()">
+          <i class="bi bi-cash-coin"></i>
+          Continuar al cobro
+        </button>
+
+        <button
+          type="button"
+          class="clear-cart-button"
+          [disabled]="carrito().length === 0 || procesando()"
+          (click)="vaciarCarrito()">
+          <i class="bi bi-trash3"></i>
+          Vaciar venta
+        </button>
+
+        <p class="checkout-note">
+          Los importes definitivos serán calculados por el sistema al registrar la venta.
+        </p>
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<!-- Ventana de cobro -->
+@if (modalCobroAbierto()) {
+  <div class="payment-overlay">
+
+    <section
+      class="payment-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="payment-title">
+
+      <div class="payment-header">
+        <div>
+          <h2 id="payment-title">Confirmar cobro</h2>
+          <p>Revisa la venta antes de registrar el pedido.</p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-close"
+          [disabled]="procesando()"
+          (click)="cerrarCobro()"
+          aria-label="Cerrar ventana de cobro">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="payment-body">
+
+        <!-- Resumen -->
+        <div class="payment-summary">
+          <h3>Resumen del pedido</h3>
+
+          @for (item of detalleCarrito(); track item.productoId) {
+            <div class="payment-item">
+              <span>{{ item.nombre }} × {{ item.cantidad }}</span>
+
+              <strong>
+                {{ item.subtotal | currency:'MXN':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+          }
+
+          <div class="payment-total">
+            <span>Total estimado</span>
+
+            <strong>
+              {{ total() | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+        </div>
+
+        <!-- Método de pago -->
+        <div class="payment-method">
+          <h3>Método de pago</h3>
+
+          <div class="method-options">
+
+            <button
+              type="button"
+              class="method-button"
+              [class.selected]="metodoPago() === 'efectivo'"
+              [attr.aria-pressed]="metodoPago() === 'efectivo'"
+              [disabled]="procesando()"
+              (click)="cambiarMetodoPago('efectivo')">
+              <i class="bi bi-cash-stack"></i>
+              Efectivo
+            </button>
+
+            <button
+              type="button"
+              class="method-button"
+              [class.selected]="metodoPago() === 'terminal'"
+              [attr.aria-pressed]="metodoPago() === 'terminal'"
+              [disabled]="procesando()"
+              (click)="cambiarMetodoPago('terminal')">
+              <i class="bi bi-credit-card"></i>
+              Terminal
+            </button>
+
+          </div>
+        </div>
+
+        @if (metodoPago() === 'efectivo') {
+
+          <div class="cash-section">
+            <label for="efectivo-recibido">
+              Efectivo recibido (MXN)
+            </label>
+
+            <input
+              id="efectivo-recibido"
+              type="text"
+              inputmode="decimal"
+              placeholder="Ej. 200.00"
+              [disabled]="procesando()"
+              [ngModel]="efectivoRecibido()"
+              (ngModelChange)="efectivoRecibido.set($event)">
+
+            <div class="change-row">
+              <span>Cambio estimado</span>
+
+              <strong>
+                {{ cambio() | currency:'MXN':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+
+            @if (efectivoRecibido() && !pagoValido()) {
+              <small class="field-error">
+                Ingresa un importe válido y suficiente para cubrir la venta.
+              </small>
+            }
+          </div>
+
+        } @else {
+
+          <div class="terminal-section">
+            <p>
+              Registra únicamente pagos que hayan sido aprobados
+              en la terminal física. Esta aplicación no realiza
+              cargos bancarios.
+            </p>
+
+            <label class="confirmation-check">
+              <input
+                type="checkbox"
+                [disabled]="procesando()"
+                [ngModel]="terminalConfirmada()"
+                (ngModelChange)="terminalConfirmada.set($event)">
+
+              <span>
+                Confirmo que el pago fue aprobado en la terminal.
+              </span>
+            </label>
+          </div>
+
+        }
+
+        @if (errorCobro()) {
+          <div class="payment-error" role="alert">
+            <i class="bi bi-exclamation-triangle"></i>
+            {{ errorCobro() }}
+          </div>
+        }
+
+        <p class="demo-warning">
+          <i class="bi bi-info-circle"></i>
+          Verifica el importe y el pago antes de confirmar.
+          El registro se guardará en MySQL y se enviará a cocina.
+        </p>
+
+      </div>
+
+      <!-- Acciones -->
+      <div class="payment-actions">
+
+        <button
+          type="button"
+          class="cancel-button"
+          [disabled]="procesando()"
+          (click)="cerrarCobro()">
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="confirm-button"
+          [disabled]="!pagoValido() || procesando()"
+          (click)="confirmarCobro()">
+          <i class="bi bi-check-circle"></i>
+
+          {{ procesando() ? 'Registrando...' : 'Confirmar y registrar pedido' }}
+        </button>
+
+      </div>
+    </section>
+
+  </div>
+}

@@ -1,0 +1,618 @@
+
+<div class="usuarios-page">
+
+  <!-- Encabezado -->
+  <div class="page-header">
+    <div>
+      <h1>Gestión de personal</h1>
+      <p>Administra los perfiles y roles del personal de Backend Coffee.</p>
+    </div>
+
+    <button
+      type="button"
+      class="primary-button"
+      (click)="abrirNuevo()">
+
+      <i class="bi bi-person-plus"></i>
+      Nuevo colaborador
+    </button>
+  </div>
+
+  <!-- Mensajes -->
+  @if (mensaje()) {
+    <div class="message success" role="status">
+      <i class="bi bi-check-circle"></i>
+      <span>{{ mensaje() }}</span>
+
+      <button
+        type="button"
+        aria-label="Cerrar mensaje"
+        (click)="mensaje.set('')">
+
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  }
+
+  @if (error() && !formularioAbierto() && confirmacionId() === null) {
+    <div class="message error" role="alert">
+      <i class="bi bi-exclamation-triangle"></i>
+      <span>{{ error() }}</span>
+
+      <button
+        type="button"
+        aria-label="Cerrar error"
+        (click)="error.set('')">
+
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  }
+
+  <!-- Indicadores -->
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-people"></i>
+      </div>
+
+      <div>
+        <span>Personal registrado</span>
+        <strong>{{ totalUsuarios() }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-person-check"></i>
+      </div>
+
+      <div>
+        <span>Perfiles activos</span>
+        <strong>{{ totalActivos() }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="bi bi-person-dash"></i>
+      </div>
+
+      <div>
+        <span>Perfiles inactivos</span>
+        <strong>{{ totalInactivos() }}</strong>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Listado -->
+  <section class="users-panel">
+
+    <div class="section-header">
+      <div>
+        <h2>Personal de la cafetería</h2>
+        <p>Consulta los perfiles registrados y modifica su información.</p>
+      </div>
+
+      <span class="results-count">
+        {{ usuariosFiltrados().length }} resultados
+      </span>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filters">
+
+      <div class="search-field">
+        <i class="bi bi-search"></i>
+
+        <input
+          type="search"
+          placeholder="Buscar por nombre o usuario..."
+          aria-label="Buscar personal"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)">
+      </div>
+
+      <select
+        aria-label="Filtrar por rol"
+        [ngModel]="filtroRol()"
+        (ngModelChange)="filtroRol.set($event)">
+
+        <option value="todos">Todos los roles</option>
+        <option value="admin">Administrador</option>
+        <option value="colaborador">Colaborador</option>
+        <option value="cocinero">Cocinero</option>
+      </select>
+
+      <select
+        aria-label="Filtrar por estado"
+        [ngModel]="filtroEstado()"
+        (ngModelChange)="filtroEstado.set($event)">
+
+        <option value="todos">Todos los estados</option>
+        <option value="activos">Activos</option>
+        <option value="inactivos">Inactivos</option>
+      </select>
+
+      <button
+        type="button"
+        class="secondary-button"
+        (click)="limpiarFiltros()">
+
+        <i class="bi bi-arrow-counterclockwise"></i>
+        Limpiar
+      </button>
+    </div>
+
+    <!-- Estado de carga -->
+    @if (cargandoUsuarios()) {
+      <div class="empty-state" role="status">
+        <i class="bi bi-arrow-repeat"></i>
+        <h3>Cargando personal...</h3>
+        <p>Consultando los empleados registrados en Backend Coffee.</p>
+      </div>
+    } @else {
+
+      <!-- Tabla de usuarios -->
+      <div class="table-responsive">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>Personal</th>
+              <th>Usuario</th>
+              <th>Rol</th>
+              <th>Estado</th>
+              <th>Fecha de registro</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (persona of usuariosFiltrados(); track persona.id) {
+              <tr>
+
+                <!-- Nombre -->
+                <td>
+                  <div class="person-cell">
+
+                    <span class="person-avatar">
+                      <i class="bi bi-person"></i>
+                    </span>
+
+                    <div>
+                      <strong>{{ persona.nombre }}</strong>
+
+                      @if (persona.esAdminPrincipal) {
+                        <span class="role-badge role-admin">
+                          <i class="bi bi-shield-lock"></i>
+                          Principal
+                        </span>
+                      }
+                    </div>
+
+                  </div>
+                </td>
+
+                <!-- Usuario -->
+                <td class="username">
+                  {{ persona.usuario }}
+                </td>
+
+                <!-- Rol -->
+                <td>
+                  <span
+                    class="role-badge"
+                    [class]="'role-' + persona.rol">
+
+                    {{ obtenerRol(persona.rol) }}
+                  </span>
+                </td>
+
+                <!-- Estado -->
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.activo]="persona.activo">
+
+                    <i
+                      class="bi"
+                      [class.bi-check-circle-fill]="persona.activo"
+                      [class.bi-x-circle-fill]="!persona.activo">
+                    </i>
+
+                    {{ persona.activo ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </td>
+
+                <!-- Fecha -->
+                <td>
+                  {{ persona.fechaRegistro | date:'dd/MM/yyyy' }}
+                </td>
+
+                <!-- Acciones -->
+                <td>
+                  <div class="action-buttons">
+
+                    <button
+                      type="button"
+                      class="edit-button"
+                      [disabled]="!puedeAdministrar(persona) || guardando()"
+                      [attr.aria-label]="'Editar ' + persona.nombre"
+                      (click)="editar(persona)">
+
+                      <i class="bi bi-pencil-square"></i>
+                      Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="state-button"
+                      [class.activate]="!persona.activo"
+                      [disabled]="!puedeCambiarEstado(persona) || guardando()"
+                      (click)="solicitarCambioEstado(persona)">
+
+                      <i
+                        class="bi"
+                        [class.bi-person-dash]="persona.activo"
+                        [class.bi-person-check]="!persona.activo">
+                      </i>
+
+                      {{ persona.activo ? 'Desactivar' : 'Activar' }}
+                    </button>
+
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">
+                  <div class="empty-state">
+                    <i class="bi bi-people"></i>
+                    <h3>No se encontraron perfiles</h3>
+                    <p>No hay empleados que coincidan con los filtros seleccionados.</p>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+
+        </table>
+      </div>
+    }
+  </section>
+
+</div>
+
+
+<!-- Formulario de registro y edición -->
+@if (formularioAbierto()) {
+  <div class="modal-overlay">
+
+    <section
+      class="user-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="user-modal-title">
+
+      <!-- Encabezado -->
+      <div class="modal-header">
+        <div>
+          <h2 id="user-modal-title">
+            {{ tituloFormulario() }}
+          </h2>
+
+          <p>Completa los datos del perfil de personal.</p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Cerrar formulario"
+          [disabled]="guardando()"
+          (click)="cerrarFormulario()">
+
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <form (ngSubmit)="guardar()">
+
+        <div class="modal-body">
+
+          <!-- Nombre completo -->
+          <div class="form-field">
+            <label for="nombreUsuario">
+              Nombre completo
+            </label>
+
+            <input
+              id="nombreUsuario"
+              name="nombreUsuario"
+              type="text"
+              maxlength="100"
+              placeholder="Nombre y apellidos"
+              autocomplete="name"
+              required
+              [ngModel]="nombre()"
+              (ngModelChange)="nombre.set($event)">
+          </div>
+
+          <!-- Nombre de usuario -->
+          <div class="form-field">
+            <label for="usuarioPersonal">
+              Nombre de usuario
+            </label>
+
+            <input
+              id="usuarioPersonal"
+              name="usuarioPersonal"
+              type="text"
+              maxlength="30"
+              placeholder="Ej. maria.garcia"
+              autocomplete="off"
+              required
+              [ngModel]="usuario()"
+              (ngModelChange)="usuario.set($event)">
+
+            <small>
+              Utiliza de 3 a 30 caracteres, sin espacios.
+            </small>
+          </div>
+
+          <!-- Correo electrónico -->
+          <div class="form-field">
+            <label for="emailPersonal">
+              Correo electrónico
+            </label>
+
+            <input
+              id="emailPersonal"
+              name="emailPersonal"
+              type="email"
+              maxlength="254"
+              placeholder="Ej. maria@cafeteria.com"
+              autocomplete="email"
+              required
+              [ngModel]="email()"
+              (ngModelChange)="email.set($event)">
+          </div>
+
+          <!-- Teléfono -->
+          <div class="form-field">
+            <label for="telefonoPersonal">
+              Teléfono
+            </label>
+
+            <input
+              id="telefonoPersonal"
+              name="telefonoPersonal"
+              type="tel"
+              maxlength="20"
+              placeholder="Ej. 2221234567"
+              autocomplete="tel"
+              [ngModel]="telefono()"
+              (ngModelChange)="telefono.set($event)">
+          </div>
+
+          <!-- Rol -->
+          <div class="form-field">
+            <label for="rolUsuario">
+              Rol
+            </label>
+
+            <select
+              id="rolUsuario"
+              name="rolUsuario"
+              [disabled]="editandoId() === auth.usuario()?.id"
+              [ngModel]="rol()"
+              (ngModelChange)="rol.set($event)">
+
+              <option value="admin">
+                Administrador
+              </option>
+
+              <option value="colaborador">
+                Colaborador
+              </option>
+
+              <option value="cocinero">
+                Cocinero
+              </option>
+            </select>
+          </div>
+
+          <!-- Estado -->
+          <label class="status-control">
+
+            <input
+              type="checkbox"
+              name="activo"
+              [disabled]="editandoId() === auth.usuario()?.id"
+              [ngModel]="activo()"
+              (ngModelChange)="activo.set($event)">
+
+            <span>Perfil activo</span>
+          </label>
+
+          <!-- Contraseña -->
+          <div class="form-field">
+            <label for="passwordPersonal">
+              Contraseña
+            </label>
+
+            <input
+              id="passwordPersonal"
+              name="passwordPersonal"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Ingresa una contraseña segura"
+              [required]="editandoId() === null"
+              [ngModel]="password()"
+              (ngModelChange)="password.set($event)">
+
+            <small>
+              @if (editandoId() === null) {
+                La contraseña es obligatoria para registrar al empleado.
+              } @else {
+                Deja este campo vacío si no deseas cambiar la contraseña.
+              }
+            </small>
+          </div>
+
+          <!-- Confirmar contraseña -->
+          <div class="form-field">
+            <label for="confirmarPasswordPersonal">
+              Confirmar contraseña
+            </label>
+
+            <input
+              id="confirmarPasswordPersonal"
+              name="confirmarPasswordPersonal"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Repite la contraseña"
+              [required]="editandoId() === null || !!password()"
+              [ngModel]="confirmarPassword()"
+              (ngModelChange)="confirmarPassword.set($event)">
+          </div>
+
+          <!-- Mensajes de error -->
+          @if (error()) {
+            <div class="form-error" role="alert">
+              <i class="bi bi-exclamation-triangle"></i>
+              {{ error() }}
+            </div>
+          }
+
+          <!-- Información -->
+          <div class="form-note">
+            <i class="bi bi-shield-lock"></i>
+
+            Los perfiles se administran directamente en Backend Coffee.
+            Cada empleado utilizará sus credenciales para acceder
+            únicamente a las funciones autorizadas para su rol.
+          </div>
+
+        </div>
+
+        <!-- Acciones -->
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="secondary-button"
+            [disabled]="guardando()"
+            (click)="cerrarFormulario()">
+
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="guardando()">
+
+            <i class="bi bi-check-lg"></i>
+
+            @if (guardando()) {
+              Guardando...
+            } @else {
+              {{ editandoId() === null ? 'Registrar perfil' : 'Guardar cambios' }}
+            }
+          </button>
+
+        </div>
+
+      </form>
+    </section>
+  </div>
+}
+
+
+<!-- Confirmación de cambio de estado -->
+@if (usuarioConfirmacion(); as persona) {
+  <div class="modal-overlay">
+
+    <section
+      class="confirm-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-title">
+
+      <div class="modal-header">
+
+        <h2 id="confirm-title">
+          {{ persona.activo ? 'Desactivar perfil' : 'Activar perfil' }}
+        </h2>
+
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Cancelar"
+          [disabled]="guardando()"
+          (click)="cancelarCambioEstado()">
+
+          <i class="bi bi-x-lg"></i>
+        </button>
+
+      </div>
+
+      <div class="modal-body">
+
+        <p>
+          ¿Deseas
+          {{ persona.activo ? 'desactivar' : 'activar' }}
+          el perfil de
+          <strong>{{ persona.nombre }}</strong>?
+        </p>
+
+        <p class="confirm-note">
+          @if (persona.activo) {
+            El empleado perderá acceso al sistema y su sesión
+            será invalidada. Sus registros históricos se conservarán.
+          } @else {
+            El empleado podrá volver a iniciar sesión
+            utilizando sus credenciales.
+          }
+        </p>
+
+        @if (error()) {
+          <div class="form-error" role="alert">
+            <i class="bi bi-exclamation-triangle"></i>
+            {{ error() }}
+          </div>
+        }
+
+      </div>
+
+      <div class="modal-actions">
+
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="guardando()"
+          (click)="cancelarCambioEstado()">
+
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="primary-button"
+          [disabled]="guardando()"
+          (click)="confirmarCambioEstado()">
+
+          @if (guardando()) {
+            Procesando...
+          } @else {
+            {{ persona.activo ? 'Desactivar' : 'Activar' }}
+          }
+        </button>
+
+      </div>
+
+    </section>
+  </div>
+}

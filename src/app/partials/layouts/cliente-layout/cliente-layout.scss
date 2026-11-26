@@ -1,0 +1,280 @@
+
+:host {
+  display: block;
+}
+
+.cliente-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+
+  background: var(--coffee-bg);
+  color: var(--coffee-text);
+
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+// Encabezado principal
+.cliente-header {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+
+  min-height: 75px;
+  background: var(--coffee-sidebar);
+  color: #fff;
+}
+
+.header-container {
+  width: min(100%, 1400px);
+  min-height: 75px;
+  margin: 0 auto;
+  padding: 0 30px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+// Marca
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  color: #fff;
+  text-decoration: none;
+
+  font-size: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+
+  i {
+    color: #c99b6b;
+    font-size: 29px;
+  }
+
+  &:hover {
+    color: #e8ba8d;
+  }
+}
+
+// Navegación escritorio
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    min-height: 44px;
+    padding: 10px 16px;
+
+    color: #ddd0c4;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 500;
+
+    border-radius: 8px;
+    transition: background 0.2s ease, color 0.2s ease;
+
+    i {
+      font-size: 18px;
+    }
+
+    &:hover,
+    &.active {
+      background: #443228;
+      color: #fff;
+    }
+
+    &.active {
+      color: #e8ba8d;
+    }
+  }
+}
+
+// Acciones del encabezado
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.welcome-text {
+  color: #d8cbc3;
+  font-size: 14px;
+}
+
+.user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+
+  display: grid;
+  place-items: center;
+
+  background: #443228;
+  color: #e8ba8d;
+
+  i {
+    font-size: 20px;
+  }
+}
+
+// Botón para cambiar tema
+.theme-toggle {
+  width: 42px;
+  height: 42px;
+
+  display: grid;
+  place-items: center;
+
+  background: #443228;
+  color: #f5ede6;
+  border: 1px solid #6a5242;
+  border-radius: 10px;
+
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+
+  i {
+    font-size: 20px;
+  }
+
+  &:hover {
+    background: #6c4a36;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--coffee-primary);
+    outline-offset: 3px;
+  }
+}
+
+// Contenido de clientes
+.cliente-content {
+  flex: 1;
+  width: min(100%, 1400px);
+  min-width: 0;
+  margin: 0 auto;
+  padding: 30px;
+
+  background: var(--coffee-bg);
+  color: var(--coffee-text);
+}
+
+// Navegación inferior
+.bottom-nav {
+  display: none;
+}
+
+// Tablets y móviles
+@media (max-width: 991px) {
+  .cliente-header,
+  .header-container {
+    min-height: 65px;
+  }
+
+  .header-container {
+    padding: 0 20px;
+  }
+
+  .desktop-nav,
+  .welcome-text {
+    display: none;
+  }
+
+  .cliente-content {
+    padding: 20px;
+    padding-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1050;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+
+    background: var(--coffee-sidebar);
+    padding: 10px 15px calc(10px + env(safe-area-inset-bottom));
+    box-shadow: 0 -3px 12px rgba(0, 0, 0, 0.15);
+
+    a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+
+      min-width: 70px;
+      min-height: 44px;
+      padding: 5px;
+
+      color: #d8cbc3;
+      text-decoration: none;
+      font-size: 12px;
+
+      i {
+        font-size: 23px;
+      }
+
+      &.active {
+        color: #e8ba8d;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #e8ba8d;
+        outline-offset: 2px;
+      }
+    }
+  }
+}
+
+// Pantallas pequeñas
+@media (max-width: 576px) {
+  .header-container {
+    padding: 0 15px;
+  }
+
+  .brand {
+    gap: 8px;
+    font-size: 18px;
+
+    i {
+      font-size: 24px;
+    }
+  }
+
+  .header-actions {
+    gap: 8px;
+  }
+
+  .user-avatar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .theme-toggle {
+    width: 38px;
+    height: 38px;
+
+    i {
+      font-size: 18px;
+    }
+  }
+
+  .cliente-content {
+    padding: 15px;
+    padding-bottom: calc(85px + env(safe-area-inset-bottom));
+  }
+}

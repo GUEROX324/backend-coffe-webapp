@@ -1,0 +1,263 @@
+
+:host {
+  display: block;
+}
+
+.admin-layout {
+  --sidebar-width: 250px;
+
+  display: flex;
+  min-height: 100dvh;
+  background: var(--coffee-bg);
+  color: var(--coffee-text);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+// Sidebar
+.sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  background: var(--coffee-sidebar);
+  color: #fff;
+
+  display: flex;
+  flex-direction: column;
+
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  z-index: 1050;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 20px;
+  font-size: 19px;
+  font-weight: 700;
+
+  i {
+    font-size: 26px;
+    color: #c99b6b;
+  }
+}
+
+.sidebar-section {
+  padding: 15px 12px;
+}
+
+.section-title {
+  display: block;
+  padding: 0 12px 15px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #b6a59a;
+}
+
+.sidebar nav a,
+.sidebar-footer a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 13px 15px;
+  border-radius: 8px;
+
+  color: #d8cbc3;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+
+  i {
+    font-size: 18px;
+  }
+
+  &:hover,
+  &.active {
+    background: #443228;
+    color: #fff;
+  }
+
+  &.active {
+    border-left: 3px solid #c99b6b;
+  }
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 15px 12px 20px;
+}
+
+// Contenido principal
+.admin-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+// Barra superior
+.topbar {
+  height: 70px;
+  padding: 0 25px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  background: var(--coffee-surface);
+  border-bottom: 1px solid var(--coffee-border);
+  transition: background 0.2s ease;
+}
+
+.topbar-left,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.page-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--coffee-text);
+}
+
+.user-role {
+  color: var(--coffee-text-secondary);
+  font-size: 14px;
+}
+
+.user-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+
+  display: grid;
+  place-items: center;
+
+  background: var(--coffee-surface-secondary);
+  color: var(--coffee-text);
+}
+
+// Botón para cambiar tema
+.theme-toggle {
+  display: grid;
+  place-items: center;
+
+  width: 40px;
+  height: 40px;
+
+  background: var(--coffee-surface-secondary);
+  color: var(--coffee-text);
+  border: 1px solid var(--coffee-border);
+  border-radius: 10px;
+
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+
+  i {
+    font-size: 19px;
+  }
+
+  &:hover {
+    background: var(--coffee-primary);
+    color: #fff;
+  }
+}
+
+// Área donde aparecen las pantallas
+.admin-content {
+  flex: 1;
+  min-width: 0;
+  padding: 25px;
+  background: var(--coffee-bg);
+}
+
+// Botón del menú móvil
+.menu-toggle {
+  display: none;
+  border: 0;
+  background: transparent;
+  font-size: 25px;
+  color: var(--coffee-text);
+  cursor: pointer;
+}
+
+// Fondo oscuro al abrir menú móvil
+.menu-overlay {
+  display: none;
+}
+
+// Responsive
+@media (max-width: 991px) {
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+
+    &.sidebar-open {
+      transform: translateX(0);
+    }
+  }
+
+  .menu-toggle {
+    display: block;
+  }
+
+  .menu-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+
+    background: rgba(0, 0, 0, 0.45);
+    border: 0;
+  }
+
+  .topbar {
+    padding: 0 15px;
+  }
+
+  .admin-content {
+    padding: 15px;
+  }
+
+  .user-role {
+    display: none;
+  }
+}
+
+
+.logout-button {
+  width: 40px;
+  height: 40px;
+
+  display: grid;
+  place-items: center;
+
+  background: var(--coffee-surface-secondary);
+  color: var(--coffee-text);
+  border: 1px solid var(--coffee-border);
+  border-radius: 10px;
+
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+
+  i {
+    font-size: 19px;
+  }
+
+  &:hover {
+    background: #b94b4b;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--coffee-primary);
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,674 @@
+
+<div class="caja-page">
+
+  <!-- Encabezado -->
+  <div class="page-header">
+    <div>
+      <h1>Control de caja</h1>
+      <p>Administra la apertura, los movimientos y el cierre de tu turno.</p>
+    </div>
+  </div>
+
+  <!-- Mensajes -->
+  @if (mensaje()) {
+    <div class="message success" role="status">
+      <i class="bi bi-check-circle"></i>
+      {{ mensaje() }}
+    </div>
+  }
+
+  @if (error() && !mostrarCierre()) {
+    <div class="message error" role="alert">
+      <i class="bi bi-exclamation-triangle"></i>
+      {{ error() }}
+    </div>
+  }
+
+  <!-- Carga de datos -->
+  @if (cargando()) {
+    <section class="opening-panel" role="status">
+      <div class="opening-icon">
+        <i class="bi bi-arrow-repeat"></i>
+      </div>
+      <h2>Cargando información de caja...</h2>
+      <p>Consultando el estado del turno y los registros de MySQL.</p>
+    </section>
+  } @else {
+
+    @if (turnoActivo(); as turno) {
+
+      <!-- Turno activo -->
+      <section class="turno-header">
+        <div>
+          <span class="status-badge abierto">
+            <i class="bi bi-check-circle-fill"></i>
+            Caja abierta
+          </span>
+
+          <h2>Turno #{{ turno.id }}</h2>
+
+          <p>
+            Abierto por {{ turno.colaboradorNombre }} el
+            {{ turno.apertura | date:'dd/MM/yyyy, h:mm a' }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-shift-button"
+          [disabled]="!puedeOperar() || procesando() || !resumen()"
+          (click)="abrirConfirmacionCierre()">
+
+          <i class="bi bi-lock"></i>
+          Cerrar caja
+        </button>
+      </section>
+
+      @if (resumen(); as datos) {
+
+        <!-- Indicadores -->
+        <div class="stats-grid">
+
+          <div class="stat-card">
+            <i class="bi bi-wallet2"></i>
+            <span>Fondo inicial</span>
+
+            <strong>
+              {{ turno.fondoInicial | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+
+          <div class="stat-card">
+            <i class="bi bi-cash-stack"></i>
+            <span>Ventas en efectivo</span>
+
+            <strong>
+              {{ datos.ventasEfectivo | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+
+          <div class="stat-card">
+            <i class="bi bi-credit-card"></i>
+            <span>Ventas con terminal</span>
+
+            <strong>
+              {{ datos.ventasTerminal | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+
+          <div class="stat-card highlight">
+            <i class="bi bi-safe"></i>
+            <span>Efectivo esperado</span>
+
+            <strong>
+              {{ datos.efectivoEsperado | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+
+        </div>
+
+        <div class="content-grid">
+
+          <!-- Registrar entrada o retiro -->
+          <section class="panel">
+
+            <div class="section-header">
+              <h2>Registrar movimiento</h2>
+              <p>Agrega o retira efectivo durante el turno.</p>
+            </div>
+
+            <form (ngSubmit)="registrarMovimiento()">
+
+              <label for="tipoMovimiento">
+                Tipo de movimiento
+              </label>
+
+              <select
+                id="tipoMovimiento"
+                name="tipoMovimiento"
+                [disabled]="!puedeOperar() || procesando()"
+                [ngModel]="tipoMovimiento()"
+                (ngModelChange)="tipoMovimiento.set($event)">
+
+                <option value="entrada">Entrada de efectivo</option>
+                <option value="retiro">Retiro de efectivo</option>
+              </select>
+
+              <label for="montoMovimiento">
+                Monto (MXN)
+              </label>
+
+              <input
+                id="montoMovimiento"
+                name="montoMovimiento"
+                type="number"
+                min="0.01"
+                step="0.01"
+                placeholder="0.00"
+                [disabled]="!puedeOperar() || procesando()"
+                [ngModel]="montoMovimiento()"
+                (ngModelChange)="montoMovimiento.set($event)">
+
+              <label for="motivoMovimiento">
+                Motivo
+              </label>
+
+              <textarea
+                id="motivoMovimiento"
+                name="motivoMovimiento"
+                rows="3"
+                maxlength="200"
+                placeholder="Describe brevemente el movimiento..."
+                [disabled]="!puedeOperar() || procesando()"
+                [ngModel]="motivoMovimiento()"
+                (ngModelChange)="motivoMovimiento.set($event)"></textarea>
+
+              <button
+                type="submit"
+                class="primary-button"
+                [disabled]="!puedeOperar() || procesando() || montoMovimiento() === null || !motivoMovimiento().trim()">
+
+                <i class="bi bi-plus-circle"></i>
+
+                {{ procesando()
+                  ? 'Procesando...'
+                  : 'Registrar movimiento' }}
+              </button>
+
+            </form>
+          </section>
+
+          <!-- Resumen financiero -->
+          <section class="panel">
+
+            <div class="section-header">
+              <h2>Resumen del turno</h2>
+              <p>Desglose de los importes registrados en caja.</p>
+            </div>
+
+            <div class="summary-list">
+
+              <div>
+                <span>Fondo inicial</span>
+                <strong>
+                  {{ turno.fondoInicial | currency:'MXN':'symbol':'1.2-2' }}
+                </strong>
+              </div>
+
+              <div>
+                <span>Ventas en efectivo</span>
+                <strong>
+                  {{ datos.ventasEfectivo | currency:'MXN':'symbol':'1.2-2' }}
+                </strong>
+              </div>
+
+              <div>
+                <span>Entradas adicionales</span>
+                <strong>
+                  {{ datos.entradas | currency:'MXN':'symbol':'1.2-2' }}
+                </strong>
+              </div>
+
+              <div>
+                <span>Retiros</span>
+                <strong>
+                  −{{ datos.retiros | currency:'MXN':'symbol':'1.2-2' }}
+                </strong>
+              </div>
+
+              <div class="summary-total">
+                <span>Efectivo esperado</span>
+                <strong>
+                  {{ datos.efectivoEsperado | currency:'MXN':'symbol':'1.2-2' }}
+                </strong>
+              </div>
+
+            </div>
+
+            <div class="terminal-note">
+              <i class="bi bi-credit-card"></i>
+
+              <p>
+                Las ventas con terminal suman
+                <strong>
+                  {{ datos.ventasTerminal | currency:'MXN':'symbol':'1.2-2' }}
+                </strong>.
+                Se registran por separado y no aumentan el efectivo físico.
+              </p>
+            </div>
+
+            <div class="orders-summary">
+              <span>Pedidos relacionados con este turno</span>
+              <strong>{{ datos.totalPedidos }}</strong>
+            </div>
+
+          </section>
+
+        </div>
+
+        <!-- Movimientos registrados -->
+        <section class="panel">
+
+          <div class="section-header">
+            <h2>Movimientos registrados</h2>
+            <p>Entradas y retiros de efectivo del turno actual.</p>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Tipo</th>
+                  <th>Motivo</th>
+                  <th>Colaborador</th>
+                  <th>Monto</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (movimiento of movimientosOrdenados(); track movimiento.id) {
+                  <tr>
+
+                    <td>
+                      {{ movimiento.fecha | date:'dd/MM/yyyy, h:mm a' }}
+                    </td>
+
+                    <td>
+                      <span
+                        class="movement-badge"
+                        [class.entrada]="movimiento.tipo === 'entrada'"
+                        [class.retiro]="movimiento.tipo === 'retiro'">
+
+                        {{ movimiento.tipo === 'entrada' ? 'Entrada' : 'Retiro' }}
+                      </span>
+                    </td>
+
+                    <td>{{ movimiento.motivo }}</td>
+                    <td>{{ movimiento.colaboradorNombre }}</td>
+
+                    <td>
+                      {{ movimiento.tipo === 'entrada' ? '+' : '−' }}
+                      {{ movimiento.monto | currency:'MXN':'symbol':'1.2-2' }}
+                    </td>
+
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5">
+                      <div class="empty-state">
+                        <i class="bi bi-arrow-left-right"></i>
+                        <p>Todavía no hay entradas o retiros en este turno.</p>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+
+            </table>
+          </div>
+
+        </section>
+
+      } @else {
+
+        <!-- Resumen todavía no disponible -->
+        <section class="panel">
+          <div class="section-header">
+            <h2>Resumen del turno</h2>
+            <p>No se pudo obtener el resumen actualizado de caja.</p>
+          </div>
+
+          <button
+            type="button"
+            class="secondary-button"
+            [disabled]="procesando()"
+            (click)="cargarCaja()">
+
+            <i class="bi bi-arrow-clockwise"></i>
+            Actualizar información
+          </button>
+        </section>
+
+      }
+
+    } @else {
+
+      <!-- Apertura de caja -->
+      <section class="opening-panel">
+
+        <div class="opening-icon">
+          <i class="bi bi-safe"></i>
+        </div>
+
+        <span class="status-badge cerrado">
+          Caja cerrada
+        </span>
+
+        <h2>Comienza un nuevo turno</h2>
+
+        <p>
+          Antes de registrar ventas, abre la caja e indica cuánto efectivo
+          tienes disponible como fondo inicial.
+        </p>
+
+        <form (ngSubmit)="abrirCaja()">
+
+          <label for="fondoInicial">
+            Fondo inicial (MXN)
+          </label>
+
+          <input
+            id="fondoInicial"
+            name="fondoInicial"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+            [disabled]="procesando()"
+            [ngModel]="fondoInicial()"
+            (ngModelChange)="fondoInicial.set($event)">
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="procesando() || fondoInicial() === null">
+
+            <i class="bi bi-unlock"></i>
+
+            {{ procesando() ? 'Abriendo caja...' : 'Abrir caja' }}
+          </button>
+
+        </form>
+
+        <small>
+          Puedes abrir con $0.00 si todavía no tienes fondo de cambio.
+        </small>
+
+      </section>
+
+    }
+
+  }
+
+  <!-- Historial de cierres -->
+  <section class="panel history-panel">
+
+    <div class="section-header">
+      <h2>Historial de cajas</h2>
+      <p>Consulta los turnos cerrados y sus resultados.</p>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+
+        <thead>
+          <tr>
+            <th>Turno</th>
+            <th>Responsable</th>
+            <th>Apertura</th>
+            <th>Cierre</th>
+            <th>Efectivo esperado</th>
+            <th>Diferencia</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (turno of historial(); track turno.id) {
+            <tr>
+
+              <td>
+                <strong>#{{ turno.id }}</strong>
+              </td>
+
+              <td>{{ turno.colaboradorNombre }}</td>
+
+              <td>
+                {{ turno.apertura | date:'dd/MM/yyyy, h:mm a' }}
+              </td>
+
+              <td>
+                {{ turno.cierre | date:'dd/MM/yyyy, h:mm a' }}
+              </td>
+
+              <td>
+                {{ turno.efectivoEsperadoCierre | currency:'MXN':'symbol':'1.2-2' }}
+              </td>
+
+              <td>
+                <span [class.difference-warning]="turno.diferencia !== 0">
+                  {{ obtenerResultado(turno.diferencia) }}
+                </span>
+              </td>
+
+              <td>
+                <button
+                  type="button"
+                  class="secondary-button"
+                  (click)="verTurno(turno)">
+
+                  <i class="bi bi-eye"></i>
+                  Detalles
+                </button>
+              </td>
+
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7">
+                <div class="empty-state">
+                  <i class="bi bi-clock-history"></i>
+                  <p>Aún no se han cerrado turnos de caja.</p>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+
+      </table>
+    </div>
+
+  </section>
+</div>
+
+<!-- Modal de cierre -->
+@if (mostrarCierre() && turnoActivo(); as turno) {
+  <div class="modal-overlay">
+
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cierre-title">
+
+      <div class="modal-header">
+        <h2 id="cierre-title">
+          Cerrar caja #{{ turno.id }}
+        </h2>
+
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Cancelar cierre"
+          [disabled]="procesando()"
+          (click)="cancelarCierre()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+
+        <p>
+          Cuenta el dinero físico que tienes y registra el importe encontrado.
+        </p>
+
+        <div class="closing-expected">
+          <span>Efectivo esperado</span>
+
+          <strong>
+            {{ resumen()?.efectivoEsperado | currency:'MXN':'symbol':'1.2-2' }}
+          </strong>
+        </div>
+
+        <label for="efectivoDeclarado">
+          Efectivo contado (MXN)
+        </label>
+
+        <input
+          id="efectivoDeclarado"
+          name="efectivoDeclarado"
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="0.00"
+          [disabled]="procesando()"
+          [ngModel]="efectivoDeclarado()"
+          (ngModelChange)="efectivoDeclarado.set($event)">
+
+        @if (diferenciaPrevista(); as diferencia) {
+          <p
+            class="difference-result"
+            [class.difference-warning]="diferencia !== 0">
+
+            {{ obtenerResultado(diferencia) }}:
+            {{ diferencia | currency:'MXN':'symbol':'1.2-2' }}
+          </p>
+        } @else if (diferenciaPrevista() === 0) {
+          <p class="difference-result">
+            Caja cuadrada: $0.00
+          </p>
+        }
+
+        @if (error()) {
+          <div class="message error" role="alert">
+            {{ error() }}
+          </div>
+        }
+
+        <p class="closing-warning">
+          <i class="bi bi-exclamation-triangle"></i>
+          Al cerrar el turno no podrás registrar más ventas ni movimientos
+          en esta caja.
+        </p>
+
+      </div>
+
+      <div class="modal-actions">
+
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="procesando()"
+          (click)="cancelarCierre()">
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="danger-button"
+          [disabled]="procesando() || efectivoDeclarado() === null"
+          (click)="cerrarCaja()">
+
+          {{ procesando() ? 'Cerrando caja...' : 'Confirmar cierre' }}
+        </button>
+
+      </div>
+
+    </section>
+  </div>
+}
+
+<!-- Detalle de turno cerrado -->
+@if (turnoDetalle(); as turno) {
+  <div class="modal-overlay">
+
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detalle-title">
+
+      <div class="modal-header">
+        <h2 id="detalle-title">
+          Resumen del turno #{{ turno.id }}
+        </h2>
+
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Cerrar detalle"
+          (click)="cerrarDetalle()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+
+        <p>
+          Responsable:
+          <strong>{{ turno.colaboradorNombre }}</strong>
+        </p>
+
+        <p>
+          Apertura: {{ turno.apertura | date:'dd/MM/yyyy, h:mm a' }}
+        </p>
+
+        <p>
+          Cierre: {{ turno.cierre | date:'dd/MM/yyyy, h:mm a' }}
+        </p>
+
+        <div class="summary-list">
+
+          <div>
+            <span>Fondo inicial</span>
+            <strong>
+              {{ turno.fondoInicial | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Efectivo esperado al cierre</span>
+            <strong>
+              {{ turno.efectivoEsperadoCierre | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Efectivo declarado</span>
+            <strong>
+              {{ turno.efectivoDeclarado | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+
+          <div class="summary-total">
+            <span>{{ obtenerResultado(turno.diferencia) }}</span>
+
+            <strong>
+              {{ turno.diferencia | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+
+        </div>
+
+        <p>
+          El desglose de ventas, entradas y retiros de turnos cerrados
+          no está incluido en la consulta actual del historial.
+          Los importes mostrados corresponden al arqueo registrado en MySQL.
+        </p>
+
+      </div>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="cerrarDetalle()">
+          Cerrar
+        </button>
+      </div>
+
+    </section>
+  </div>
+}
