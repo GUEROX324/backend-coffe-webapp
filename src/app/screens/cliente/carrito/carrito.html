@@ -1,16 +1,20 @@
 
 <div class="carrito-page">
 
+  <!-- ========================================== -->
+  <!-- ENCABEZADO -->
+  <!-- ========================================== -->
+
   <header class="carrito-header">
+
     <div>
-      <span class="section-label">
-        TU PEDIDO
-      </span>
+      <span class="section-label">TU PEDIDO</span>
 
       <h1>Mi carrito</h1>
 
       <p>
-        Revisa tus productos antes de continuar.
+        Revisa tus productos y personalizaciones
+        antes de continuar.
       </p>
     </div>
 
@@ -18,185 +22,349 @@
       <i class="bi bi-arrow-left"></i>
       Seguir explorando
     </a>
+
   </header>
 
+  <!-- ========================================== -->
+  <!-- ESTADOS Y MENSAJES -->
+  <!-- ========================================== -->
+
   @if (cargando()) {
-    <div class="carrito-aviso">
+
+    <div class="carrito-aviso" role="status">
       <i class="bi bi-arrow-repeat"></i>
       Comprobando disponibilidad y precios...
     </div>
+
   }
 
   @if (error()) {
+
     <div class="carrito-error" role="alert">
+
       <i class="bi bi-exclamation-circle"></i>
-      {{ error() }}
+
+      <span>{{ error() }}</span>
 
       <button
         type="button"
-        (click)="validarCarrito()">
+        (click)="validarCarrito()"
+        [disabled]="cargando()">
         Reintentar
       </button>
+
     </div>
+
   }
 
   @if (mensaje()) {
+
     <div class="carrito-aviso" role="status">
       <i class="bi bi-info-circle"></i>
       {{ mensaje() }}
     </div>
+
   }
+
+  <!-- ========================================== -->
+  <!-- CARRITO VACÍO -->
+  <!-- ========================================== -->
 
   @if (carrito.carritoVacio()) {
 
     <section class="carrito-vacio">
+
       <i class="bi bi-bag"></i>
 
       <h2>Tu carrito está vacío</h2>
 
       <p>
         Explora nuestro menú y selecciona
-        lo que más se te antoje.
+        los productos que más se te antojen.
       </p>
 
-      <a routerLink="/menu" class="carrito-principal">
+      <a
+        routerLink="/menu"
+        class="carrito-principal">
         Explorar menú
       </a>
+
     </section>
 
   } @else {
 
+    <!-- ========================================== -->
+    <!-- CONTENIDO DEL CARRITO -->
+    <!-- ========================================== -->
+
     <div class="carrito-contenido">
 
-      <!-- PRODUCTOS -->
+      <!-- ========================================== -->
+      <!-- ARTÍCULOS -->
+      <!-- ========================================== -->
 
       <section class="carrito-productos">
 
         <div class="carrito-seccion-header">
-          <h2>
-            Productos seleccionados
-          </h2>
+
+          <div>
+            <h2>Productos seleccionados</h2>
+
+            <p>
+              {{ configuracionesTotales() }}
+              {{ configuracionesTotales() === 1
+                ? 'configuración'
+                : 'configuraciones' }}
+            </p>
+          </div>
 
           <button
             type="button"
             class="carrito-limpiar"
             (click)="vaciar()">
+
             <i class="bi bi-trash3"></i>
             Vaciar carrito
+
           </button>
+
         </div>
 
-        @for (
-          item of carrito.items();
-          track item.productoId
-        ) {
+        <!-- ====================================== -->
+        <!-- LISTA DE CONFIGURACIONES -->
+        <!-- ====================================== -->
+
+        @for (item of carrito.items(); track item.clave) {
+
           <article class="carrito-producto">
 
+            <!-- IMAGEN -->
             <div class="carrito-imagen">
+
               @if (item.imagen) {
+
                 <img
                   [src]="item.imagen"
                   [alt]="item.nombre">
+
               } @else {
+
                 <i class="bi bi-cup-hot"></i>
+
               }
+
             </div>
 
+            <!-- INFORMACIÓN -->
             <div class="carrito-informacion">
 
               <h3>{{ item.nombre }}</h3>
 
               <p>{{ item.descripcion }}</p>
 
+              <!-- ================================== -->
+              <!-- PERSONALIZACIÓN -->
+              <!-- ================================== -->
+
+              <div class="carrito-personalizacion">
+
+                @if (item.varianteNombre) {
+
+                  <div class="personalizacion-fila">
+
+                    <span class="personalizacion-etiqueta">
+                      <i class="bi bi-cup-hot"></i>
+                      Tamaño
+                    </span>
+
+                    <strong>{{ item.varianteNombre }}</strong>
+
+                  </div>
+
+                } @else {
+
+                  <div class="personalizacion-fila">
+
+                    <span class="personalizacion-etiqueta">
+                      <i class="bi bi-check-circle"></i>
+                      Presentación
+                    </span>
+
+                    <strong>Estándar</strong>
+
+                  </div>
+
+                }
+
+                @if (item.extras.length > 0) {
+
+                  <div class="extras-titulo">
+                    <i class="bi bi-plus-circle"></i>
+                    Complementos
+                  </div>
+
+                  <div class="extras-lista">
+
+                    @for (extra of item.extras; track extra.extraId) {
+
+                      <div class="extra-fila">
+
+                        <div class="extra-descripcion">
+
+                          <span class="extra-cantidad">
+                            {{ extra.cantidad }}×
+                          </span>
+
+                          <span>{{ extra.nombre }}</span>
+
+                        </div>
+
+                        <span class="extra-precio">
+                          {{
+                            extra.precio * extra.cantidad |
+                            currency:'MXN':'symbol':'1.2-2'
+                          }}
+                        </span>
+
+                      </div>
+
+                    }
+
+                  </div>
+
+                }
+
+              </div>
+
+              <!-- ================================== -->
+              <!-- PRECIO UNITARIO -->
+              <!-- ================================== -->
+
               <span class="carrito-precio">
+
                 {{
                   item.precioUnitario |
                   currency:'MXN':'symbol':'1.2-2'
                 }}
-                por unidad
+
+                por unidad, con complementos incluidos
+
               </span>
+
+              <!-- ================================== -->
+              <!-- CONTROLES -->
+              <!-- ================================== -->
 
               <div class="carrito-acciones">
 
                 <div class="carrito-cantidad">
+
                   <button
                     type="button"
-                    [attr.aria-label]="
-                      'Disminuir cantidad de ' + item.nombre
-                    "
-                    (click)="
-                      disminuir(
-                        item.productoId,
-                        item.cantidad
-                      )
-                    ">
+                    [disabled]="cargando() || !catalogoValidado()"
+                    [attr.aria-label]="'Disminuir cantidad de ' + item.nombre"
+                    (click)="disminuir(item.clave, item.cantidad)">
+
                     <i class="bi bi-dash"></i>
+
                   </button>
 
                   <strong>{{ item.cantidad }}</strong>
 
                   <button
                     type="button"
-                    [attr.aria-label]="
-                      'Aumentar cantidad de ' + item.nombre
-                    "
-                    (click)="
-                      aumentar(
-                        item.productoId,
-                        item.cantidad
-                      )
-                    ">
+                    [disabled]="cargando() || !catalogoValidado()"
+                    [attr.aria-label]="'Aumentar cantidad de ' + item.nombre"
+                    (click)="aumentar(item.clave, item.cantidad)">
+
                     <i class="bi bi-plus"></i>
+
                   </button>
+
                 </div>
 
                 <button
                   type="button"
                   class="carrito-eliminar"
-                  (click)="eliminar(item.productoId)">
+                  [attr.aria-label]="'Eliminar configuración de ' + item.nombre"
+                  (click)="eliminar(item.clave)">
+
                   <i class="bi bi-trash3"></i>
                   Eliminar
+
                 </button>
 
               </div>
+
             </div>
 
-            <strong class="carrito-subtotal">
-              {{
-                item.precioUnitario * item.cantidad |
-                currency:'MXN':'symbol':'1.2-2'
-              }}
-            </strong>
+            <!-- ================================== -->
+            <!-- SUBTOTAL DE LA CONFIGURACIÓN -->
+            <!-- ================================== -->
+
+            <div class="carrito-subtotal">
+
+              <span>Subtotal</span>
+
+              <strong>
+                {{
+                  item.precioUnitario * item.cantidad |
+                  currency:'MXN':'symbol':'1.2-2'
+                }}
+              </strong>
+
+            </div>
 
           </article>
+
         }
 
       </section>
 
-      <!-- RESUMEN -->
+      <!-- ========================================== -->
+      <!-- RESUMEN DEL PEDIDO -->
+      <!-- ========================================== -->
 
       <aside class="carrito-resumen">
 
         <h2>Resumen de tu pedido</h2>
 
         <div class="carrito-resumen-fila">
-          <span>Productos</span>
+
+          <span>Artículos</span>
+
           <strong>
             {{ carrito.cantidadTotal() }}
           </strong>
+
         </div>
 
         <div class="carrito-resumen-fila">
+
+          <span>Configuraciones diferentes</span>
+
+          <strong>
+            {{ configuracionesTotales() }}
+          </strong>
+
+        </div>
+
+        <div class="carrito-resumen-fila">
+
           <span>Subtotal</span>
+
           <strong>
             {{
               subtotal() |
               currency:'MXN':'symbol':'1.2-2'
             }}
           </strong>
+
         </div>
 
+        <!-- TOTAL -->
         <div class="carrito-resumen-total">
+
           <span>Total estimado</span>
 
           <strong>
@@ -205,29 +373,44 @@
               currency:'MXN':'symbol':'1.2-2'
             }}
           </strong>
+
         </div>
 
+        <!-- AVISO -->
         <p class="carrito-nota">
-          Los importes y la disponibilidad
-          deberán verificarse nuevamente
-          antes de procesar el pago.
+
+          Los precios mostrados incluyen los tamaños y
+          complementos seleccionados.
+
+          El importe y la disponibilidad deberán validarse
+          nuevamente en Django antes de registrar un pedido.
+
         </p>
 
+        <!-- PAGO PENDIENTE -->
         <button
           type="button"
           class="carrito-principal"
           disabled>
+
           <i class="bi bi-credit-card"></i>
+
           Pago en línea pendiente de implementación
+
         </button>
 
-        <a routerLink="/menu" class="carrito-continuar">
+        <a
+          routerLink="/menu"
+          class="carrito-continuar">
+
           Seguir agregando productos
+
         </a>
 
       </aside>
 
     </div>
+
   }
 
 </div>

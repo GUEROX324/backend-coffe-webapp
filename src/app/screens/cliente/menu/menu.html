@@ -1,9 +1,9 @@
 
 <div class="menu-page">
 
-  <!-- ===================================== -->
+  <!-- ========================================== -->
   <!-- BIENVENIDA -->
-  <!-- ===================================== -->
+  <!-- ========================================== -->
 
   <section class="menu-hero">
 
@@ -34,9 +34,9 @@
 
   </section>
 
-  <!-- ===================================== -->
+  <!-- ========================================== -->
   <!-- CATÁLOGO -->
-  <!-- ===================================== -->
+  <!-- ========================================== -->
 
   <section class="menu-catalog" id="catalogo">
 
@@ -55,17 +55,19 @@
       </div>
 
       <span class="products-count">
-        {{ totalProductos() }}
-        productos disponibles
+        {{ totalProductos() }} productos disponibles
       </span>
 
     </div>
 
+    <!-- ========================================== -->
     <!-- ACCESO AL CARRITO -->
+    <!-- ========================================== -->
 
     <div class="menu-cart-toolbar">
 
       <a routerLink="/carrito" class="menu-cart-link">
+
         <i class="bi bi-bag"></i>
         Mi carrito
 
@@ -74,38 +76,53 @@
         </span>
 
         <strong>
-          {{
-            carrito.total() |
-            currency:'MXN':'symbol':'1.2-2'
-          }}
+          {{ carrito.total() | currency:'MXN':'symbol':'1.2-2' }}
         </strong>
+
       </a>
 
     </div>
 
+    <!-- ========================================== -->
+    <!-- MENSAJE DEL CARRITO -->
+    <!-- ========================================== -->
+
     @if (mensajeCarrito()) {
+
       <div class="menu-cart-message" role="status">
+
         <i class="bi bi-check-circle-fill"></i>
+
         {{ mensajeCarrito() }}
 
         <a routerLink="/carrito">
           Ver carrito
         </a>
+
       </div>
+
     }
 
-    <!-- CARGA -->
+    <!-- ========================================== -->
+    <!-- ESTADOS DEL CATÁLOGO -->
+    <!-- ========================================== -->
 
     @if (cargando()) {
+
       <div class="empty-state" role="status">
+
         <i class="bi bi-arrow-repeat"></i>
+
         <h3>Cargando nuestro menú...</h3>
+
         <p>Consultando los productos disponibles.</p>
+
       </div>
 
     } @else if (error()) {
 
       <div class="empty-state" role="alert">
+
         <i class="bi bi-exclamation-circle"></i>
 
         <h3>No pudimos cargar el menú</h3>
@@ -115,14 +132,19 @@
         <button
           type="button"
           (click)="cargarMenu()">
+
           <i class="bi bi-arrow-clockwise"></i>
           Intentar nuevamente
+
         </button>
+
       </div>
 
     } @else if (menuCargado()) {
 
+      <!-- ========================================== -->
       <!-- BÚSQUEDA -->
+      <!-- ========================================== -->
 
       <div class="search-wrapper">
 
@@ -136,18 +158,24 @@
           (ngModelChange)="busqueda.set($event)">
 
         @if (busqueda()) {
+
           <button
             type="button"
             class="clear-search"
             aria-label="Limpiar búsqueda"
             (click)="busqueda.set('')">
+
             <i class="bi bi-x-lg"></i>
+
           </button>
+
         }
 
       </div>
 
+      <!-- ========================================== -->
       <!-- CATEGORÍAS -->
+      <!-- ========================================== -->
 
       <div
         class="categories-list"
@@ -159,32 +187,34 @@
           [class.active]="categoriaSeleccionada() === 0"
           [attr.aria-pressed]="categoriaSeleccionada() === 0"
           (click)="seleccionarCategoria(0)">
+
           Todos
+
         </button>
 
-        @for (
-          categoria of categoriasVisibles();
-          track categoria.id
-        ) {
+        @for (categoria of categoriasVisibles(); track categoria.id) {
+
           <button
             type="button"
             class="category-button"
-            [class.active]="
-              categoriaSeleccionada() === categoria.id
-            "
-            [attr.aria-pressed]="
-              categoriaSeleccionada() === categoria.id
-            "
+            [class.active]="categoriaSeleccionada() === categoria.id"
+            [attr.aria-pressed]="categoriaSeleccionada() === categoria.id"
             (click)="seleccionarCategoria(categoria.id)">
+
             {{ categoria.nombre }}
+
           </button>
+
         }
 
       </div>
 
-      <!-- RESULTADOS -->
+      <!-- ========================================== -->
+      <!-- CANTIDAD DE RESULTADOS -->
+      <!-- ========================================== -->
 
       <div class="results-header">
+
         <span>
           {{ productosFiltrados().length }}
           {{
@@ -194,42 +224,47 @@
           }}
         </span>
 
-        @if (
-          busqueda() ||
-          categoriaSeleccionada() !== 0
-        ) {
+        @if (busqueda() || categoriaSeleccionada() !== 0) {
+
           <button
             type="button"
             (click)="limpiarFiltros()">
+
             <i class="bi bi-arrow-counterclockwise"></i>
             Limpiar filtros
+
           </button>
+
         }
+
       </div>
 
+      <!-- ========================================== -->
       <!-- PRODUCTOS -->
+      <!-- ========================================== -->
 
       <div class="products-grid">
 
-        @for (
-          producto of productosFiltrados();
-          track producto.id
-        ) {
+        @for (producto of productosFiltrados(); track producto.id) {
 
           <article class="product-card">
 
             <div class="product-image">
 
               @if (producto.imagen) {
+
                 <img
                   [src]="producto.imagen"
                   [alt]="producto.nombre"
                   loading="lazy">
+
               } @else {
+
                 <i
                   [class]="obtenerIcono(producto)"
                   aria-hidden="true">
                 </i>
+
               }
 
             </div>
@@ -246,11 +281,42 @@
                 {{ producto.descripcion }}
               </p>
 
+              <div class="product-details">
+
+                @if (producto.variantes.length > 0) {
+
+                  <span>
+                    <i class="bi bi-cup-hot"></i>
+                    {{ producto.variantes.length }}
+                    {{
+                      producto.variantes.length === 1
+                        ? 'tamaño'
+                        : 'tamaños'
+                    }}
+                  </span>
+
+                }
+
+                @if (producto.extras.length > 0) {
+
+                  <span>
+                    <i class="bi bi-plus-circle"></i>
+                    Complementos
+                  </span>
+
+                }
+
+              </div>
+
               <div class="product-footer">
 
                 <strong class="product-price">
+                  @if (producto.variantes.length > 0) {
+                    <small>Desde</small>
+                  }
+
                   {{
-                    producto.precio |
+                    precioDesde(producto) |
                     currency:'MXN':'symbol':'1.2-2'
                   }}
                 </strong>
@@ -266,8 +332,10 @@
                 type="button"
                 class="menu-select-product"
                 (click)="verProducto(producto)">
+
                 <i class="bi bi-plus-circle"></i>
-                Seleccionar producto
+                Personalizar producto
+
               </button>
 
             </div>
@@ -285,8 +353,8 @@
               <h3>No hay productos disponibles</h3>
 
               <p>
-                Por el momento nuestro menú
-                no tiene productos para mostrar.
+                Por el momento nuestro menú no tiene
+                productos para mostrar.
               </p>
 
               <button
@@ -313,7 +381,9 @@
               </button>
 
             }
+
           </div>
+
         }
 
       </div>
@@ -322,9 +392,9 @@
 
   </section>
 
-  <!-- ===================================== -->
+  <!-- ========================================== -->
   <!-- PIE INFORMATIVO -->
-  <!-- ===================================== -->
+  <!-- ========================================== -->
 
   <section class="menu-info">
 
@@ -332,6 +402,7 @@
 
     <div>
       <h2>Preparado con dedicación</h2>
+
       <p>
         Conoce nuestro catálogo y encuentra
         tus productos favoritos.
@@ -342,125 +413,460 @@
 
 </div>
 
-<!-- ===================================== -->
-<!-- DETALLE BÁSICO DE PRODUCTO -->
-<!-- ===================================== -->
+
+<!-- ===================================================== -->
+<!-- MODAL DE PERSONALIZACIÓN DEL PRODUCTO -->
+<!-- ===================================================== -->
 
 @if (productoSeleccionado(); as producto) {
 
   <div class="menu-product-overlay">
 
     <section
-      class="menu-product-modal"
+      class="menu-product-modal menu-product-modal--personalizado"
       role="dialog"
       aria-modal="true"
       aria-labelledby="menu-product-title">
 
-      <div class="menu-modal-header">
+      <!-- ========================================== -->
+      <!-- ENCABEZADO DEL MODAL -->
+      <!-- ========================================== -->
 
-        <h2 id="menu-product-title">
-          {{ producto.nombre }}
-        </h2>
+      <header class="menu-modal-header">
+
+        <div>
+          <span class="menu-modal-eyebrow">
+            PERSONALIZA TU PEDIDO
+          </span>
+
+          <h2 id="menu-product-title">
+            {{ producto.nombre }}
+          </h2>
+        </div>
 
         <button
           type="button"
           aria-label="Cerrar detalle de producto"
           (click)="cerrarProducto()">
+
           <i class="bi bi-x-lg"></i>
+
         </button>
+
+      </header>
+
+      <!-- ========================================== -->
+      <!-- CONTENIDO DESPLAZABLE -->
+      <!-- ========================================== -->
+
+      <div class="menu-modal-scroll">
+
+        <div class="menu-modal-body">
+
+          <!-- IMAGEN -->
+          <div class="menu-modal-image">
+
+            @if (producto.imagen) {
+
+              <img
+                [src]="producto.imagen"
+                [alt]="producto.nombre">
+
+            } @else {
+
+              <i [class]="obtenerIcono(producto)"></i>
+
+            }
+
+          </div>
+
+          <!-- CATEGORÍA Y DESCRIPCIÓN -->
+          <span class="product-category">
+            {{ obtenerCategoria(producto.categoriaId) }}
+          </span>
+
+          <p class="menu-product-description">
+            {{ producto.descripcion }}
+          </p>
+
+          <!-- ====================================== -->
+          <!-- SELECCIÓN DE TAMAÑO -->
+          <!-- ====================================== -->
+
+          <section class="menu-options-section">
+
+            <div class="menu-options-heading">
+
+              <div>
+                <h3>
+                  <i class="bi bi-cup-hot"></i>
+                  Tamaño
+                </h3>
+
+                <p>
+                  Selecciona la presentación de tu producto.
+                </p>
+              </div>
+
+              @if (producto.variantes.length > 0) {
+                <span class="menu-required">Obligatorio</span>
+              }
+
+            </div>
+
+            @if (producto.variantes.length > 0) {
+
+              <div class="menu-variant-list">
+
+                @for (variante of producto.variantes; track variante.id) {
+
+                  <label
+                    class="menu-variant-option"
+                    [class.selected]="varianteSeleccionada() === variante.id">
+
+                    <input
+                      type="radio"
+                      name="variante-menu"
+                      [checked]="varianteSeleccionada() === variante.id"
+                      (change)="seleccionarVariante(variante.id)">
+
+                    <span class="menu-variant-name">
+                      {{ variante.nombre }}
+                    </span>
+
+                    <strong>
+                      {{
+                        variante.precio |
+                        currency:'MXN':'symbol':'1.2-2'
+                      }}
+                    </strong>
+
+                  </label>
+
+                }
+
+              </div>
+
+            } @else {
+
+              <div class="menu-standard-option">
+
+                <span>
+                  <i class="bi bi-check-circle"></i>
+                  Presentación estándar
+                </span>
+
+                <strong>
+                  {{
+                    producto.precio |
+                    currency:'MXN':'symbol':'1.2-2'
+                  }}
+                </strong>
+
+              </div>
+
+            }
+
+          </section>
+
+          <!-- ====================================== -->
+          <!-- EXTRAS -->
+          <!-- ====================================== -->
+
+          @if (producto.extras.length > 0) {
+
+            <section class="menu-options-section">
+
+              <div class="menu-options-heading">
+
+                <div>
+                  <h3>
+                    <i class="bi bi-plus-circle"></i>
+                    Complementos
+                  </h3>
+
+                  <p>
+                    Agrega los extras que prefieras.
+                    Los precios son por unidad.
+                  </p>
+                </div>
+
+              </div>
+
+              <div class="menu-extra-list">
+
+                @for (extra of producto.extras; track extra.id) {
+
+                  <div class="menu-extra-option">
+
+                    <div class="menu-extra-info">
+
+                      <strong>{{ extra.nombre }}</strong>
+
+                      @if (extra.descripcion) {
+                        <p>{{ extra.descripcion }}</p>
+                      }
+
+                      <span class="menu-extra-price">
+                        +{{
+                          extra.precio |
+                          currency:'MXN':'symbol':'1.2-2'
+                        }}
+                      </span>
+
+                      <small>
+                        Máximo {{ extra.cantidad_maxima }}
+
+                        @if (extra.obligatorio) {
+                          · Obligatorio
+                        }
+                      </small>
+
+                    </div>
+
+                    <div class="menu-extra-counter">
+
+                      <button
+                        type="button"
+                        [disabled]="cantidadExtra(extra.id) === 0"
+                        [attr.aria-label]="'Quitar una unidad de ' + extra.nombre"
+                        (click)="cambiarCantidadExtra(extra.id, -1)">
+
+                        <i class="bi bi-dash"></i>
+
+                      </button>
+
+                      <strong>{{ cantidadExtra(extra.id) }}</strong>
+
+                      <button
+                        type="button"
+                        [disabled]="cantidadExtra(extra.id) >= extra.cantidad_maxima"
+                        [attr.aria-label]="'Agregar una unidad de ' + extra.nombre"
+                        (click)="cambiarCantidadExtra(extra.id, 1)">
+
+                        <i class="bi bi-plus"></i>
+
+                      </button>
+
+                    </div>
+
+                  </div>
+
+                }
+
+              </div>
+
+            </section>
+
+          }
+
+          <!-- ====================================== -->
+          <!-- CANTIDAD DE PRODUCTOS -->
+          <!-- ====================================== -->
+
+          <section class="menu-options-section">
+
+            <div class="menu-options-heading">
+
+              <div>
+                <h3>
+                  <i class="bi bi-bag"></i>
+                  Cantidad
+                </h3>
+
+                <p>¿Cuántas unidades deseas agregar?</p>
+              </div>
+
+            </div>
+
+            <div class="menu-modal-quantity">
+
+              <span>Unidades del producto</span>
+
+              <div>
+
+                <button
+                  type="button"
+                  [disabled]="cantidadSeleccionada() <= 1"
+                  aria-label="Disminuir cantidad de productos"
+                  (click)="disminuirCantidad()">
+
+                  <i class="bi bi-dash"></i>
+
+                </button>
+
+                <strong>
+                  {{ cantidadSeleccionada() }}
+                </strong>
+
+                <button
+                  type="button"
+                  [disabled]="cantidadSeleccionada() >= maximoProductos"
+                  aria-label="Aumentar cantidad de productos"
+                  (click)="aumentarCantidad()">
+
+                  <i class="bi bi-plus"></i>
+
+                </button>
+
+              </div>
+
+            </div>
+
+          </section>
+
+          <!-- ====================================== -->
+          <!-- DESGLOSE DEL PRECIO -->
+          <!-- ====================================== -->
+
+          <section class="menu-price-summary">
+
+            <h3>Resumen de tu selección</h3>
+
+            @if (resultadoPrecio().calculo; as calculo) {
+
+              <div class="menu-price-row">
+
+                <span>Precio del tamaño</span>
+
+                <strong>
+                  {{
+                    calculo.precioBase |
+                    currency:'MXN':'symbol':'1.2-2'
+                  }}
+                </strong>
+
+              </div>
+
+              @if (calculo.precioExtras > 0) {
+
+                <div class="menu-price-row">
+
+                  <span>Complementos por unidad</span>
+
+                  <strong>
+                    {{
+                      calculo.precioExtras |
+                      currency:'MXN':'symbol':'1.2-2'
+                    }}
+                  </strong>
+
+                </div>
+
+              }
+
+              <div class="menu-price-row">
+
+                <span>Precio por producto</span>
+
+                <strong>
+                  {{
+                    calculo.precioUnitario |
+                    currency:'MXN':'symbol':'1.2-2'
+                  }}
+                </strong>
+
+              </div>
+
+              <div class="menu-price-row">
+
+                <span>Cantidad</span>
+
+                <strong>× {{ calculo.cantidad }}</strong>
+
+              </div>
+
+            }
+
+          </section>
+
+          <!-- ====================================== -->
+          <!-- MENSAJES DE VALIDACIÓN -->
+          <!-- ====================================== -->
+
+          @if (resultadoPrecio().error) {
+
+            <p class="menu-selection-warning" role="alert">
+              <i class="bi bi-exclamation-circle"></i>
+              {{ resultadoPrecio().error }}
+            </p>
+
+          }
+
+          @if (errorSeleccion()) {
+
+            <p class="menu-selection-warning" role="alert">
+              <i class="bi bi-exclamation-circle"></i>
+              {{ errorSeleccion() }}
+            </p>
+
+          }
+
+          <p class="menu-modal-note">
+            Los precios mostrados son estimados.
+            El servidor validará las opciones y el importe
+            antes de registrar un pedido.
+          </p>
+
+        </div>
 
       </div>
 
-      <div class="menu-modal-body">
+      <!-- ========================================== -->
+      <!-- PIE DEL MODAL -->
+      <!-- ========================================== -->
 
-        <div class="menu-modal-image">
+      <footer class="menu-modal-actions">
 
-          @if (producto.imagen) {
-            <img
-              [src]="producto.imagen"
-              [alt]="producto.nombre">
+        <div class="menu-modal-total">
+
+          <span>Total estimado</span>
+
+          @if (seleccionValida()) {
+
+            <strong>
+              {{
+                totalSeleccionado() |
+                currency:'MXN':'symbol':'1.2-2'
+              }}
+            </strong>
+
           } @else {
-            <i [class]="obtenerIcono(producto)"></i>
+
+            <strong>—</strong>
+
           }
 
         </div>
 
-        <span class="product-category">
-          {{ obtenerCategoria(producto.categoriaId) }}
-        </span>
+        <div class="menu-modal-buttons">
 
-        <p>{{ producto.descripcion }}</p>
+          <button
+            type="button"
+            class="menu-modal-cancel"
+            (click)="cerrarProducto()">
 
-        <strong class="menu-modal-price">
-          {{
-            producto.precio |
-            currency:'MXN':'symbol':'1.2-2'
-          }}
-        </strong>
+            Cancelar
 
-        <div class="menu-modal-quantity">
+          </button>
 
-          <span>Cantidad</span>
+          <button
+            type="button"
+            class="menu-modal-add"
+            [disabled]="!seleccionValida()"
+            (click)="agregarAlCarrito()">
 
-          <div>
-            <button
-              type="button"
-              aria-label="Disminuir cantidad"
-              (click)="disminuirCantidad()">
-              <i class="bi bi-dash"></i>
-            </button>
+            <i class="bi bi-bag-plus"></i>
+            Agregar al carrito
 
-            <strong>
-              {{ cantidadSeleccionada() }}
-            </strong>
-
-            <button
-              type="button"
-              aria-label="Aumentar cantidad"
-              (click)="aumentarCantidad()">
-              <i class="bi bi-plus"></i>
-            </button>
-          </div>
+          </button>
 
         </div>
 
-        <p class="menu-modal-note">
-          La selección de tamaños, ingredientes y extras
-          se incorporará cuando estén configurados
-          en el catálogo.
-        </p>
-
-      </div>
-
-      <div class="menu-modal-actions">
-
-        <button
-          type="button"
-          class="menu-modal-cancel"
-          (click)="cerrarProducto()">
-          Cancelar
-        </button>
-
-        <button
-          type="button"
-          class="menu-modal-add"
-          (click)="agregarAlCarrito()">
-
-          <i class="bi bi-bag-plus"></i>
-          Agregar al carrito
-
-          <strong>
-            {{
-              totalSeleccionado() |
-              currency:'MXN':'symbol':'1.2-2'
-            }}
-          </strong>
-
-        </button>
-
-      </div>
+      </footer>
 
     </section>
 
   </div>
+
 }

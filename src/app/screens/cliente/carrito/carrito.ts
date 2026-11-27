@@ -1,163 +1,260 @@
 
 import { CurrencyPipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import {Component,OnInit,computed,inject,signal} from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {CarritoCliente} from '../../../services/carrito-cliente';
-import { Producto } from '../../../services/catalogo';
+import { finalize } from 'rxjs';
+import { CarritoCliente } from '../../../services/carrito-cliente';
+import { ProductoPersonalizable, RespuestaMenuPersonalizadoAPI, normalizarProductoMenu } from '../../../services/menu-personalizado';
 import { environment } from '../../../environments/environment';
-
-interface ProductoAPI {
-  id: number;
-  nombre: string;
-  descripcion: string;
-  precio: string | number;
-  categoria: number;
-  disponible: boolean;
-  tiempo_preparacion: number;
-  imagen: string | null;
-}
-
-interface MenuAPI {
-  categorias: {
-    id: number;
-    activo: boolean;
-  }[];
-  productos: ProductoAPI[];
-}
 
 @Component({
   selector: 'app-carrito',
+  standalone: true,
   imports: [CurrencyPipe, RouterLink],
   templateUrl: './carrito.html',
   styleUrl: './carrito.scss'
 })
 export class Carrito implements OnInit {
 
+  // =====================================================
+  // SERVICIOS
+  // =====================================================
+
   readonly carrito = inject(CarritoCliente);
   private readonly http = inject(HttpClient);
+
+  private readonly urlMenu = `${environment.url_api}/menu/`;
+
+  // =====================================================
+  // ESTADOS
+  // =====================================================
 
   readonly cargando = signal(false);
   readonly error = signal('');
   readonly mensaje = signal('');
+  readonly catalogoValidado = signal(false);
 
-  readonly subtotal = computed(() =>
-    this.carrito.total()
+  // =====================================================
+  // TOTALES
+  // =====================================================
+
+  readonly subtotal = computed(() => this.carrito.total());
+
+  readonly configuracionesTotales = computed(() =>
+    this.carrito.items().length
   );
+
+  // =====================================================
+  // INICIALIZACIÓN
+  // =====================================================
 
   ngOnInit(): void {
     this.validarCarrito();
   }
 
-  // ==========================================
-  // COMPROBAR PRODUCTOS ACTUALES
-  // ==========================================
+  // =====================================================
+  // COMPROBAR PRODUCTOS Y PERSONALIZACIONES
+  // =====================================================
 
   validarCarrito(): void {
+
     if (this.cargando()) {
       return;
     }
 
     this.cargando.set(true);
     this.error.set('');
+    this.mensaje.set('');
+    this.catalogoValidado.set(false);
 
-    this.http.get<MenuAPI>(
-      `${environment.url_api}/menu/`
+    this.http.get<RespuestaMenuPersonalizadoAPI>(
+      this.urlMenu
+    ).pipe(
+      finalize(() => this.cargando.set(false))
     ).subscribe({
+
       next: respuesta => {
+
+        if (
+          !respuesta ||
+          !Array.isArray(respuesta.categorias) ||
+          !Array.isArray(respuesta.productos)
+        ) {
+          this.error.set(
+            'La respuesta del menú público no tiene un formato válido.'
+          );
+          return;
+        }
+
+        // ==========================================
+        // CATEGORÍAS ACTIVAS
+        // ==========================================
+
         const categoriasActivas = new Set(
           respuesta.categorias
             .filter(categoria => categoria.activo)
             .map(categoria => categoria.id)
         );
 
-        const productos: Producto[] =
+        // ==========================================
+        // PRODUCTOS CON VARIANTES Y EXTRAS
+        // ==========================================
+
+        const productos: ProductoPersonalizable[] =
           respuesta.productos
             .filter(producto =>
               producto.disponible &&
               categoriasActivas.has(producto.categoria)
             )
-            .map(producto => ({
-              id: producto.id,
-              nombre: producto.nombre,
-              descripcion: producto.descripcion ?? '',
-              precio: Number(producto.precio),
-              categoriaId: producto.categoria,
-              disponible: producto.disponible,
-              tiempoPreparacion: producto.tiempo_preparacion,
-              imagen: producto.imagen
-            }));
+            .map(normalizarProductoMenu);
 
-        const cantidadAnterior =
-          this.carrito.cantidadTotal();
+        // ==========================================
+        // IDENTIFICAR CONFIGURACIONES ANTERIORES
+        // ==========================================
+
+        const clavesAnteriores = new Set(
+          this.carrito.items().map(item => item.clave)
+        );
+
+        // ==========================================
+        // SINCRONIZAR CON EL CATÁLOGO
+        // ==========================================
 
         this.carrito.sincronizarCatalogo(productos);
 
-        if (
-          cantidadAnterior !==
-          this.carrito.cantidadTotal()
-        ) {
+        // ==========================================
+        // IDENTIFICAR CONFIGURACIONES RETIRADAS
+        // ==========================================
+
+        const clavesActuales = new Set(
+          this.carrito.items().map(item => item.clave)
+        );
+
+        const retiradas = [...clavesAnteriores].filter(
+          clave => !clavesActuales.has(clave)
+        );
+
+        if (retiradas.length > 0) {
           this.mensaje.set(
-            'Se retiraron productos que ya no están disponibles.'
+            `Se retiraron ${retiradas.length} configuraciones ` +
+            'que ya no están disponibles.'
           );
         }
 
-        this.cargando.set(false);
+        this.catalogoValidado.set(true);
       },
 
-      error: () => {
-        this.cargando.set(false);
-        this.error.set(
-          'No pudimos comprobar la disponibilidad actual. ' +
-          'Reintenta la conexión antes de continuar.'
-        );
+      error: error => {
+        this.catalogoValidado.set(false);
+        this.error.set(this.obtenerMensajeError(error));
       }
+
     });
   }
 
-  // ==========================================
-  // CANTIDADES
-  // ==========================================
+  // =====================================================
+  // AUMENTAR CANTIDAD
+  // =====================================================
 
-  aumentar(
-    productoId: number,
-    cantidad: number
-  ): void {
-    this.carrito.cambiarCantidad(
-      productoId,
-      cantidad + 1
-    );
-  }
+  aumentar(clave: string, cantidad: number): void {
 
-  disminuir(
-    productoId: number,
-    cantidad: number
-  ): void {
-    this.carrito.cambiarCantidad(
-      productoId,
-      cantidad - 1
-    );
-  }
-
-  // ==========================================
-  // ELIMINACIÓN
-  // ==========================================
-
-  eliminar(productoId: number): void {
-    this.carrito.eliminarProducto(productoId);
-    this.mensaje.set('Producto retirado del carrito.');
-  }
-
-  vaciar(): void {
     if (
-      !window.confirm(
-        '¿Deseas eliminar todos los productos del carrito?'
-      )
+      !this.catalogoValidado() ||
+      !Number.isInteger(cantidad) ||
+      cantidad < 1
     ) {
       return;
     }
 
+    this.carrito.cambiarCantidad(clave, cantidad + 1);
+    this.mensaje.set('');
+  }
+
+  // =====================================================
+  // DISMINUIR CANTIDAD
+  // =====================================================
+
+  disminuir(clave: string, cantidad: number): void {
+
+    if (
+      !this.catalogoValidado() ||
+      !Number.isInteger(cantidad) ||
+      cantidad < 1
+    ) {
+      return;
+    }
+
+    this.carrito.cambiarCantidad(clave, cantidad - 1);
+    this.mensaje.set('');
+  }
+
+  // =====================================================
+  // ELIMINAR CONFIGURACIÓN
+  // =====================================================
+
+  eliminar(clave: string): void {
+
+    this.carrito.eliminarProducto(clave);
+
+    this.mensaje.set(
+      'El producto seleccionado se retiró del carrito.'
+    );
+  }
+
+  // =====================================================
+  // VACIAR CARRITO
+  // =====================================================
+
+  vaciar(): void {
+
+    if (this.carrito.carritoVacio()) {
+      return;
+    }
+
+    const confirmar = window.confirm(
+      '¿Deseas eliminar todos los productos del carrito?'
+    );
+
+    if (!confirmar) {
+      return;
+    }
+
     this.carrito.vaciarCarrito();
+
     this.mensaje.set('Carrito vaciado correctamente.');
   }
+
+  // =====================================================
+  // MENSAJES DE ERROR
+  // =====================================================
+
+  private obtenerMensajeError(error: unknown): string {
+
+    if (error instanceof HttpErrorResponse) {
+
+      if (error.status === 0) {
+        return 'No se pudo conectar con el servidor Django.';
+      }
+
+      if (error.status === 401 || error.status === 403) {
+        return 'El servidor rechazó la consulta del menú público.';
+      }
+
+      if (error.status === 404) {
+        return 'No se encontró el endpoint del menú público.';
+      }
+
+      if (error.status >= 500) {
+        return 'El servidor presentó un problema al validar el carrito.';
+      }
+
+    }
+
+    return (
+      'No pudimos comprobar la disponibilidad y los precios. ' +
+      'Reintenta la conexión antes de continuar.'
+    );
+  }
+
 }
