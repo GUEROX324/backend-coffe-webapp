@@ -1,0 +1,524 @@
+
+<section class="configuracion-producto">
+
+  <header class="encabezado">
+    <h3>
+      <i class="bi bi-sliders"></i>
+      Recetas y extras
+    </h3>
+
+    <p>
+      Configura los ingredientes de cada tamaño y
+      los complementos permitidos para este producto.
+    </p>
+  </header>
+
+  <!-- ========================================== -->
+  <!-- MENSAJES -->
+  <!-- ========================================== -->
+
+  @if (mensaje()) {
+    <div class="mensaje mensaje-exito" role="status">
+      {{ mensaje() }}
+    </div>
+  }
+
+  @if (error()) {
+    <div class="mensaje mensaje-error" role="alert">
+      {{ error() }}
+    </div>
+  }
+
+  @if (cargando()) {
+    <p class="estado-carga">Cargando configuración...</p>
+  } @else {
+
+    <!-- ========================================== -->
+    <!-- 1. RECETAS POR TAMAÑO -->
+    <!-- ========================================== -->
+
+    <section class="bloque">
+      <h4>1. Recetas por tamaño</h4>
+
+      <p class="descripcion">
+        Selecciona una presentación y define los
+        ingredientes necesarios para prepararla.
+      </p>
+
+      @if (variantes().length === 0) {
+
+        <div class="aviso">
+          Primero registra un tamaño en la sección
+          Tamaños y precios.
+        </div>
+
+      } @else {
+
+        <label class="campo">
+          <span>Tamaño del producto</span>
+
+          <select
+            name="varianteSeleccionada"
+            [ngModel]="varianteSeleccionada()"
+            (ngModelChange)="seleccionarVariante($event)"
+            [disabled]="guardando()">
+
+            @for (variante of variantes(); track variante.id) {
+              <option [ngValue]="variante.id">
+                {{ variante.nombre }}
+                {{ variante.activo ? '' : '(Inactiva)' }}
+              </option>
+            }
+
+          </select>
+        </label>
+
+        @if (cargandoRecetas()) {
+
+          <p class="estado-carga">
+            Cargando ingredientes de la receta...
+          </p>
+
+        } @else if (recetas().length === 0) {
+
+          <div class="aviso">
+            Este tamaño todavía no tiene ingredientes asignados.
+          </div>
+
+        } @else {
+
+          <div class="tabla-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ingrediente</th>
+                  <th>Cantidad</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (receta of recetas(); track receta.id) {
+                  <tr>
+                    <td>{{ receta.ingrediente_nombre }}</td>
+
+                    <td>
+                      {{ receta.cantidad | number:'1.0-3' }}
+                      {{ receta.unidad }}
+                    </td>
+
+                    <td>
+                      <button
+                        type="button"
+                        class="boton-secundario"
+                        [disabled]="guardando()"
+                        (click)="editarReceta(receta)">
+                        Editar
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+        }
+
+        <form (ngSubmit)="guardarReceta()">
+
+          <h5>
+            {{ recetaEditando() === null
+              ? 'Asignar ingrediente'
+              : 'Editar cantidad del ingrediente' }}
+          </h5>
+
+          <div class="campos-grid">
+
+            <label class="campo">
+              <span>Ingrediente *</span>
+
+              <select
+                name="ingredienteReceta"
+                [(ngModel)]="ingredienteReceta"
+                [disabled]="guardando() || recetaEditando() !== null"
+                required>
+
+                <option [ngValue]="null">
+                  Seleccionar ingrediente
+                </option>
+
+                @for (ingrediente of ingredientes(); track ingrediente.id) {
+                  @if (ingrediente.activo || ingrediente.id === ingredienteReceta) {
+                    <option [ngValue]="ingrediente.id">
+                      {{ ingrediente.nombre }}
+                      ({{ ingrediente.unidad }})
+                    </option>
+                  }
+                }
+
+              </select>
+            </label>
+
+            <label class="campo">
+              <span>Cantidad *</span>
+
+              <input
+                type="number"
+                name="cantidadReceta"
+                [(ngModel)]="cantidadReceta"
+                min="0.001"
+                step="0.001"
+                [disabled]="guardando()"
+                required>
+            </label>
+
+          </div>
+
+          <div class="acciones">
+
+            @if (recetaEditando() !== null) {
+              <button
+                type="button"
+                class="boton-secundario"
+                [disabled]="guardando()"
+                (click)="limpiarReceta()">
+                Cancelar edición
+              </button>
+            }
+
+            <button
+              type="submit"
+              class="boton-primario"
+              [disabled]="guardando()">
+
+              {{ recetaEditando() === null
+                ? 'Agregar a la receta'
+                : 'Actualizar receta' }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      }
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 2. REGISTRAR INGREDIENTES -->
+    <!-- ========================================== -->
+
+    <section class="bloque">
+
+      <h4>2. Registrar ingrediente</h4>
+
+      <p class="descripcion">
+        Los ingredientes son compartidos entre productos.
+        No es necesario registrarlos nuevamente si ya existen.
+      </p>
+
+      <form (ngSubmit)="guardarIngrediente()">
+
+        <div class="campos-grid">
+
+          <label class="campo">
+            <span>Nombre *</span>
+
+            <input
+              type="text"
+              name="nombreIngrediente"
+              [(ngModel)]="nombreIngrediente"
+              maxlength="100"
+              placeholder="Ej. Leche deslactosada"
+              [disabled]="guardando()"
+              required>
+          </label>
+
+          <label class="campo">
+            <span>Unidad *</span>
+
+            <select
+              name="unidadIngrediente"
+              [(ngModel)]="unidadIngrediente"
+              [disabled]="guardando()"
+              required>
+
+              <option value="g">Gramos (g)</option>
+              <option value="kg">Kilogramos (kg)</option>
+              <option value="ml">Mililitros (ml)</option>
+              <option value="L">Litros (L)</option>
+              <option value="pza">Piezas (pza)</option>
+
+            </select>
+          </label>
+
+        </div>
+
+        <label class="campo">
+          <span>Descripción</span>
+
+          <input
+            type="text"
+            name="descripcionIngrediente"
+            [(ngModel)]="descripcionIngrediente"
+            placeholder="Descripción opcional"
+            [disabled]="guardando()">
+        </label>
+
+        <div class="acciones">
+          <button
+            type="submit"
+            class="boton-primario"
+            [disabled]="guardando()">
+            Registrar ingrediente
+          </button>
+        </div>
+
+      </form>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 3. EXTRAS PERMITIDOS -->
+    <!-- ========================================== -->
+
+    <section class="bloque">
+
+      <h4>3. Extras permitidos</h4>
+
+      <p class="descripcion">
+        Selecciona los complementos que el cliente podrá
+        agregar a este producto y establece sus límites.
+      </p>
+
+      @if (extrasPermitidos().length === 0) {
+
+        <div class="aviso">
+          Este producto todavía no tiene extras asignados.
+        </div>
+
+      } @else {
+
+        <div class="tabla-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Extra</th>
+                <th>Máximo</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (permiso of extrasPermitidos(); track permiso.id) {
+                <tr>
+
+                  <td>
+                    {{ permiso.extra_nombre }}
+
+                    @if (permiso.obligatorio) {
+                      <small>Obligatorio</small>
+                    }
+                  </td>
+
+                  <td>{{ permiso.cantidad_maxima }}</td>
+
+                  <td>
+                    <span
+                      class="estado"
+                      [class.inactivo]="!permiso.activo">
+                      {{ permiso.activo ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+
+                  <td>
+                    <button
+                      type="button"
+                      class="boton-secundario"
+                      [disabled]="guardando()"
+                      (click)="editarPermiso(permiso)">
+                      Editar
+                    </button>
+                  </td>
+
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+      }
+
+      <form (ngSubmit)="guardarPermiso()">
+
+        <h5>
+          {{ permisoEditando() === null
+            ? 'Asignar extra al producto'
+            : 'Editar extra permitido' }}
+        </h5>
+
+        <div class="campos-grid">
+
+          <label class="campo">
+            <span>Extra *</span>
+
+            <select
+              name="extraSeleccionado"
+              [(ngModel)]="extraSeleccionado"
+              [disabled]="guardando() || permisoEditando() !== null"
+              required>
+
+              <option [ngValue]="null">Seleccionar extra</option>
+
+              @for (extra of extras(); track extra.id) {
+                @if (extra.activo || extra.id === extraSeleccionado) {
+                  <option [ngValue]="extra.id">
+                    {{ extra.nombre }}
+                    ({{ extra.precio | currency:'MXN' }})
+                  </option>
+                }
+              }
+
+            </select>
+          </label>
+
+          <label class="campo">
+            <span>Cantidad máxima *</span>
+
+            <input
+              type="number"
+              name="cantidadMaxima"
+              [(ngModel)]="cantidadMaxima"
+              min="1"
+              step="1"
+              [disabled]="guardando()"
+              required>
+          </label>
+
+        </div>
+
+        <div class="opciones">
+
+          <label class="opcion">
+            <input
+              type="checkbox"
+              name="obligatorio"
+              [(ngModel)]="obligatorio"
+              [disabled]="guardando()">
+
+            Extra obligatorio
+          </label>
+
+          <label class="opcion">
+            <input
+              type="checkbox"
+              name="permisoActivo"
+              [(ngModel)]="permisoActivo"
+              [disabled]="guardando()">
+
+            Extra permitido
+          </label>
+
+        </div>
+
+        <div class="acciones">
+
+          @if (permisoEditando() !== null) {
+            <button
+              type="button"
+              class="boton-secundario"
+              [disabled]="guardando()"
+              (click)="limpiarPermiso()">
+              Cancelar edición
+            </button>
+          }
+
+          <button
+            type="submit"
+            class="boton-primario"
+            [disabled]="guardando()">
+
+            {{ permisoEditando() === null
+              ? 'Asignar extra'
+              : 'Actualizar extra permitido' }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 4. REGISTRAR EXTRAS -->
+    <!-- ========================================== -->
+
+    <section class="bloque">
+
+      <h4>4. Registrar nuevo extra</h4>
+
+      <p class="descripcion">
+        El extra quedará disponible en el catálogo
+        para asignarlo a los productos compatibles.
+      </p>
+
+      <form (ngSubmit)="guardarExtra()">
+
+        <div class="campos-grid">
+
+          <label class="campo">
+            <span>Nombre *</span>
+
+            <input
+              type="text"
+              name="nombreExtra"
+              [(ngModel)]="nombreExtra"
+              maxlength="100"
+              placeholder="Ej. Shot de espresso"
+              [disabled]="guardando()"
+              required>
+          </label>
+
+          <label class="campo">
+            <span>Precio (MXN) *</span>
+
+            <input
+              type="number"
+              name="precioExtra"
+              [(ngModel)]="precioExtra"
+              min="0"
+              step="0.01"
+              [disabled]="guardando()"
+              required>
+          </label>
+
+        </div>
+
+        <label class="campo">
+          <span>Descripción</span>
+
+          <input
+            type="text"
+            name="descripcionExtra"
+            [(ngModel)]="descripcionExtra"
+            placeholder="Descripción opcional"
+            [disabled]="guardando()">
+        </label>
+
+        <div class="acciones">
+          <button
+            type="submit"
+            class="boton-primario"
+            [disabled]="guardando()">
+            Registrar extra
+          </button>
+        </div>
+
+      </form>
+
+    </section>
+
+  }
+
+</section>

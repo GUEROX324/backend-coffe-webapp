@@ -1,34 +1,15 @@
 
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  Component,
-  OnDestroy,
-  OnInit,
-  computed,
-  inject,
-  signal
-} from '@angular/core';
-import {
-  FormBuilder,
-  FormsModule,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms';
+import {Component,OnDestroy,OnInit,computed,inject,signal,effect} from '@angular/core';
+import {FormBuilder,FormsModule,ReactiveFormsModule,Validators} from '@angular/forms';
 import { finalize } from 'rxjs';
-
-import {
-  Catalogo,
-  DatosProducto,
-  Producto
-} from '../../../services/catalogo';
+import {Catalogo,DatosProducto,Producto} from '../../../services/catalogo';
+import { VariantesProducto } from './variantes-producto/variantes-producto';
+import { ConfiguracionProducto } from './configuracion-producto/configuracion-producto';
 
 @Component({
-  imports: [
-    CurrencyPipe,
-    FormsModule,
-    ReactiveFormsModule
-  ],
+  imports: [CurrencyPipe,FormsModule,ReactiveFormsModule,VariantesProducto,ConfiguracionProducto],
   selector: 'app-productos',
   styleUrl: './productos.scss',
   templateUrl: './productos.html',
@@ -36,7 +17,7 @@ import {
 export class Productos implements OnInit, OnDestroy {
   readonly catalogo = inject(Catalogo);
   private readonly fb = inject(FormBuilder);
-
+  readonly seccionProducto = signal<'general' | 'variantes' | 'recetas'>('general');
   // ==========================================
   // FILTROS
   // ==========================================
@@ -240,6 +221,7 @@ export class Productos implements OnInit, OnDestroy {
   // ==========================================
 
   nuevoProducto(): void {
+    this.seccionProducto.set('general');
     if (
       this.operacionEnCurso() ||
       this.cargandoCategorias()
@@ -266,6 +248,7 @@ export class Productos implements OnInit, OnDestroy {
   }
 
   editarProducto(producto: Producto): void {
+    this.seccionProducto.set('general');
     if (this.operacionEnCurso()) {
       return;
     }

@@ -866,3 +866,668 @@
     padding: 8px 10px;
   }
 }
+
+
+/* =====================================================
+   EDITOR DE PRODUCTOS - MODAL CON PESTAÑAS
+   ===================================================== */
+
+.modal-overlay {
+  box-sizing: border-box;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Ventana principal */
+.product-modal {
+  box-sizing: border-box;
+  width: min(940px, 100%);
+  max-width: 940px;
+  height: min(850px, calc(100dvh - 40px));
+  max-height: calc(100dvh - 40px);
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+/* Encabezado siempre visible */
+.product-modal > .modal-header {
+  flex: 0 0 auto;
+  padding: 20px 26px;
+}
+
+/* ==========================================
+   PESTAÑAS
+   ========================================== */
+
+.modal-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  flex: 0 0 auto;
+
+  padding: 8px 22px 0;
+  border-bottom: 1px solid var(--coffee-border);
+
+  background: var(--coffee-surface);
+  overflow-x: auto;
+  scrollbar-width: thin;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    min-height: 48px;
+    padding: 12px 18px;
+
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--coffee-text-secondary);
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    cursor: pointer;
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+
+    &:hover {
+      color: var(--coffee-text);
+      background: var(--coffee-surface-secondary);
+    }
+
+    &.activa {
+      color: var(--coffee-primary);
+      border-bottom-color: var(--coffee-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--coffee-primary);
+      outline-offset: -3px;
+    }
+  }
+}
+
+/* ==========================================
+   ÚNICA ZONA CON SCROLL VERTICAL
+   ========================================== */
+
+.product-modal-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+
+  scrollbar-width: thin;
+  scrollbar-color:
+    var(--coffee-border)
+    transparent;
+
+  &::-webkit-scrollbar {
+    width: 9px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--coffee-border);
+    border-radius: 10px;
+  }
+}
+
+/* El formulario ya no crea un scroll separado */
+.product-modal-scroll > form {
+  display: block;
+  min-height: auto;
+}
+
+.product-modal-scroll .modal-body {
+  padding: 26px;
+  overflow: visible;
+  min-height: auto;
+}
+
+/* Botones al final del formulario General */
+.product-modal-scroll .modal-actions {
+  display: flex;
+  position: static;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  padding: 18px 26px 24px;
+  margin: 0;
+
+  background: var(--coffee-surface);
+  border-top: 1px solid var(--coffee-border);
+}
+
+/* ==========================================
+   CONTENIDO DE LAS PESTAÑAS
+   ========================================== */
+
+.modal-tab-content {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+
+  padding: 8px 18px 28px;
+}
+
+/* Los componentes se ajustan al ancho */
+.modal-tab-content app-variantes-producto,
+.modal-tab-content app-configuracion-producto {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ==========================================
+   RESPONSIVE TABLET
+   ========================================== */
+
+@media (max-width: 768px) {
+  .modal-overlay {
+    padding: 12px;
+  }
+
+  .product-modal {
+    width: 100%;
+    max-width: 100%;
+    height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .product-modal > .modal-header {
+    padding: 16px 18px;
+  }
+
+  .modal-tabs {
+    padding: 6px 12px 0;
+
+    button {
+      min-height: 44px;
+      padding: 10px 13px;
+      font-size: 12px;
+    }
+  }
+
+  .product-modal-scroll .modal-body {
+    padding: 18px;
+  }
+
+  .modal-tab-content {
+    padding: 8px 10px 20px;
+  }
+
+  .product-modal-scroll .modal-actions {
+    padding: 14px 18px 20px;
+  }
+}
+
+/* ==========================================
+   RESPONSIVE CELULAR
+   ========================================== */
+
+@media (max-width: 480px) {
+  .modal-overlay {
+    padding: 6px;
+  }
+
+  .product-modal {
+    height: calc(100dvh - 12px);
+    max-height: calc(100dvh - 12px);
+    border-radius: 12px;
+  }
+
+  .product-modal > .modal-header {
+    padding: 14px;
+
+    h2 {
+      font-size: 18px;
+    }
+
+    p {
+      font-size: 12px;
+    }
+  }
+
+  .modal-tabs {
+    gap: 0;
+    padding: 4px 7px 0;
+
+    button {
+      gap: 5px;
+      padding: 10px 12px;
+      font-size: 11px;
+    }
+  }
+
+  .product-modal-scroll .modal-body {
+    padding: 14px;
+  }
+
+  .modal-tab-content {
+    padding: 8px 4px 16px;
+  }
+
+  .product-modal-scroll .modal-actions {
+    flex-direction: column-reverse;
+    padding: 14px;
+    gap: 9px;
+
+    button {
+      width: 100%;
+    }
+  }
+}
+
+/* =====================================================
+   BACKEND COFFEE
+   EDITOR DE PRODUCTOS CON PESTAÑAS
+   ===================================================== */
+
+/* ==========================================
+   MODAL PRINCIPAL DE EDICIÓN
+   ========================================== */
+
+.product-modal.product-modal--editor {
+  box-sizing: border-box;
+
+  width: min(940px, calc(100vw - 36px));
+  max-width: 940px;
+
+  height: min(850px, calc(100dvh - 36px));
+  max-height: calc(100dvh - 36px);
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  position: relative;
+  overflow: hidden;
+
+  border-radius: 16px;
+}
+
+/* ==========================================
+   ENCABEZADO
+   ========================================== */
+
+.product-modal--editor > .modal-header {
+  position: relative;
+  z-index: 2;
+
+  flex: 0 0 auto;
+  min-height: auto;
+
+  padding: 20px 26px;
+
+  h2 {
+    margin: 0 0 6px;
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.45;
+  }
+}
+
+/* ==========================================
+   NAVEGACIÓN POR PESTAÑAS
+   ========================================== */
+
+.product-modal--editor > .modal-tabs {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+
+  flex: 0 0 auto;
+
+  width: 100%;
+  min-height: 54px;
+
+  box-sizing: border-box;
+
+  gap: 6px;
+  padding: 7px 24px 0;
+
+  position: relative;
+  z-index: 1;
+
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  border-bottom: 1px solid var(--coffee-border, #d9d0c5);
+
+  background: var(--coffee-surface, #30251f);
+
+  scrollbar-width: thin;
+
+  button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+
+    flex: 0 0 auto;
+
+    gap: 9px;
+    min-height: 46px;
+
+    padding: 11px 19px;
+
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 8px 8px 0 0;
+
+    background: transparent;
+
+    color: var(--coffee-text-secondary, #c5b9ae);
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    cursor: pointer;
+
+    transition:
+      color 0.2s ease,
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+
+    i {
+      font-size: 15px;
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--coffee-surface-secondary, #40342c);
+      color: var(--coffee-text, #f6eee7);
+    }
+
+    &.activa {
+      color: var(--coffee-primary, #d8a66f);
+      border-bottom-color: var(--coffee-primary, #d8a66f);
+      background: var(--coffee-surface-secondary, #40342c);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--coffee-primary, #d8a66f);
+      outline-offset: -4px;
+    }
+  }
+}
+
+/* ==========================================
+   CONTENEDOR ÚNICO CON SCROLL
+   ========================================== */
+
+.product-modal--editor > .product-modal-scroll {
+  display: block;
+
+  flex: 1 1 auto;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+
+  box-sizing: border-box;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  position: relative;
+
+  overscroll-behavior: contain;
+
+  scrollbar-width: thin;
+  scrollbar-color: #8b7a6c transparent;
+
+  &::-webkit-scrollbar {
+    width: 9px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    background: #8b7a6c;
+  }
+}
+
+/* ==========================================
+   FORMULARIO GENERAL
+   ========================================== */
+
+.product-modal--editor
+.product-modal-scroll > form {
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+
+  box-sizing: border-box;
+
+  position: static;
+
+  overflow: visible;
+}
+
+/* El formulario ya no tiene su propio scroll */
+.product-modal--editor
+.product-modal-scroll .modal-body {
+  display: block;
+
+  width: 100%;
+  min-height: 0;
+  max-height: none;
+
+  box-sizing: border-box;
+
+  padding: 26px;
+
+  position: static;
+
+  overflow: visible;
+}
+
+/* ==========================================
+   BOTONES DEL FORMULARIO GENERAL
+   ========================================== */
+
+.product-modal--editor
+.product-modal-scroll .modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  flex-wrap: wrap;
+
+  width: 100%;
+  min-height: auto;
+
+  box-sizing: border-box;
+
+  gap: 12px;
+
+  padding: 18px 26px 26px;
+  margin: 0;
+
+  position: static;
+  inset: auto;
+  transform: none;
+
+  overflow: visible;
+
+  border-top: 1px solid var(--coffee-border, #d9d0c5);
+
+  background: var(--coffee-surface, #30251f);
+}
+
+/* ==========================================
+   CONTENIDO DE TAMAÑOS, RECETAS Y EXTRAS
+   ========================================== */
+
+.product-modal--editor .modal-tab-content {
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+
+  box-sizing: border-box;
+
+  padding: 12px 20px 28px;
+}
+
+.product-modal--editor
+.modal-tab-content app-variantes-producto,
+.product-modal--editor
+.modal-tab-content app-configuracion-producto {
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+
+  box-sizing: border-box;
+}
+
+/* ==========================================
+   RESPONSIVE: TABLET
+   ========================================== */
+
+@media (max-width: 768px) {
+
+  .product-modal.product-modal--editor {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+
+    height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px);
+
+    border-radius: 14px;
+  }
+
+  .product-modal--editor > .modal-header {
+    padding: 17px 19px;
+  }
+
+  .product-modal--editor > .modal-tabs {
+    gap: 4px;
+    padding: 5px 12px 0;
+
+    button {
+      min-height: 44px;
+      padding: 10px 14px;
+      font-size: 12px;
+    }
+  }
+
+  .product-modal--editor
+  .product-modal-scroll .modal-body {
+    padding: 19px;
+  }
+
+  .product-modal--editor
+  .product-modal-scroll .modal-actions {
+    padding: 15px 19px 22px;
+  }
+
+  .product-modal--editor .modal-tab-content {
+    padding: 10px 12px 22px;
+  }
+
+}
+
+/* ==========================================
+   RESPONSIVE: CELULAR
+   ========================================== */
+
+@media (max-width: 480px) {
+
+  .product-modal.product-modal--editor {
+    width: calc(100vw - 12px);
+    max-width: calc(100vw - 12px);
+
+    height: calc(100dvh - 12px);
+    max-height: calc(100dvh - 12px);
+
+    border-radius: 12px;
+  }
+
+  .product-modal--editor > .modal-header {
+    padding: 14px;
+
+    h2 {
+      font-size: 18px;
+    }
+
+    p {
+      font-size: 12px;
+    }
+  }
+
+  .product-modal--editor > .modal-tabs {
+    gap: 0;
+    padding: 5px 7px 0;
+
+    button {
+      gap: 6px;
+      min-height: 42px;
+      padding: 9px 12px;
+      font-size: 11px;
+
+      i {
+        font-size: 13px;
+      }
+    }
+  }
+
+  .product-modal--editor
+  .product-modal-scroll .modal-body {
+    padding: 14px;
+  }
+
+  .product-modal--editor
+  .product-modal-scroll .modal-actions {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    gap: 10px;
+    padding: 14px;
+
+    button {
+      width: 100%;
+    }
+  }
+
+  .product-modal--editor .modal-tab-content {
+    padding: 8px 5px 18px;
+  }
+
+}
