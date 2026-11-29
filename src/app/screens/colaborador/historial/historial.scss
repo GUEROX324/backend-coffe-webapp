@@ -797,3 +797,59 @@
     width: 100%;
   }
 }
+
+
+// =====================================================
+// BOTÓN IMPRIMIR TICKET
+// =====================================================
+
+.ticket-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 18px;
+  border: 1px solid var(--coffee-primary);
+  border-radius: 9px;
+  background: var(--coffee-primary);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s ease;
+
+  i {
+    font-size: 16px;
+  }
+
+  &:hover {
+    filter: brightness(.90);
+  }
+
+  &:active {
+    transform: scale(.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--coffee-primary);
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+  }
+}
+
+// =====================================================
+// RESPONSIVE
+// =====================================================
+
+@media (max-width: 576px) {
+  .ticket-button {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+}

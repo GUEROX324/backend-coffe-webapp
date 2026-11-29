@@ -1150,3 +1150,35 @@
     padding: 7px;
   }
 }
+
+
+.ticket-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 12px 0 18px;
+}
+
+.ticket-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 17px;
+  border: 1px solid var(--coffee-primary);
+  border-radius: 9px;
+  background: var(--coffee-primary);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(.92);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--coffee-primary);
+    outline-offset: 3px;
+  }
+}

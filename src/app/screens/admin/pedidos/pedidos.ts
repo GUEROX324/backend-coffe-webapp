@@ -2,9 +2,11 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { EstadoPedido, MetodoPago, Pedido, Pedidos } from '../../../services/pedidos';
+import { DetalleProductosPedido } from '../../../modals/detalle-productos-pedido/detalle-productos-pedido';
+import { imprimirTicketVenta } from '../../../services/ticket-venta';
 
 @Component({
-  imports: [CurrencyPipe, DatePipe, FormsModule],
+  imports: [CurrencyPipe, DatePipe, FormsModule, DetalleProductosPedido],
   selector: 'app-pedidos-admin',
   styleUrl: './pedidos.scss',
   templateUrl: './pedidos.html',
@@ -152,5 +154,13 @@ export class PedidosAdmin implements OnInit {
     this.busqueda.set('');
     this.filtroEstado.set('todos');
     this.filtroPago.set('todos');
+  }
+
+  // =====================================================
+  // REIMPRESIÓN DE TICKET
+  // =====================================================
+
+  imprimirTicket(pedido: Pedido): void {
+    imprimirTicketVenta(pedido);
   }
 }

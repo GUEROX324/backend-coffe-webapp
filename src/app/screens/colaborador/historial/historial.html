@@ -1,4 +1,3 @@
-
 <div class="historial-page">
 
   <!-- ====================================== -->
@@ -11,11 +10,7 @@
       <p>Consulta las ventas registradas y el seguimiento de cada pedido.</p>
     </div>
 
-    <button
-      type="button"
-      class="refresh-button"
-      [disabled]="cargando()"
-      (click)="cargarHistorial()">
+    <button type="button" class="refresh-button" [disabled]="cargando()" (click)="cargarHistorial()">
       <i class="bi bi-arrow-clockwise"></i>
       {{ cargando() ? 'Actualizando...' : 'Actualizar historial' }}
     </button>
@@ -74,10 +69,10 @@
   <!-- ====================================== -->
 
   @if (error()) {
-    <div class="error-message" role="alert">
-      <i class="bi bi-exclamation-triangle"></i>
-      <span>{{ error() }}</span>
-    </div>
+  <div class="error-message" role="alert">
+    <i class="bi bi-exclamation-triangle"></i>
+    <span>{{ error() }}</span>
+  </div>
   }
 
   <!-- ====================================== -->
@@ -106,18 +101,11 @@
       <div class="search-field">
         <i class="bi bi-search"></i>
 
-        <input
-          type="search"
-          placeholder="Buscar pedido, cajero o producto..."
-          aria-label="Buscar pedidos"
-          [ngModel]="busqueda()"
-          (ngModelChange)="busqueda.set($event)">
+        <input type="search" placeholder="Buscar pedido, cajero o producto..." aria-label="Buscar pedidos"
+          [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)">
       </div>
 
-      <select
-        aria-label="Filtrar por estado"
-        [ngModel]="filtroEstado()"
-        (ngModelChange)="filtroEstado.set($event)">
+      <select aria-label="Filtrar por estado" [ngModel]="filtroEstado()" (ngModelChange)="filtroEstado.set($event)">
 
         <option value="todos">Todos los estados</option>
         <option value="pendiente">Pendientes</option>
@@ -127,20 +115,14 @@
         <option value="cancelado">Cancelados</option>
       </select>
 
-      <select
-        aria-label="Filtrar por pago"
-        [ngModel]="filtroPago()"
-        (ngModelChange)="filtroPago.set($event)">
+      <select aria-label="Filtrar por pago" [ngModel]="filtroPago()" (ngModelChange)="filtroPago.set($event)">
 
         <option value="todos">Todos los pagos</option>
         <option value="efectivo">Efectivo</option>
         <option value="terminal">Terminal</option>
       </select>
 
-      <button
-        type="button"
-        class="clear-button"
-        (click)="limpiarFiltros()">
+      <button type="button" class="clear-button" (click)="limpiarFiltros()">
 
         <i class="bi bi-arrow-counterclockwise"></i>
         Limpiar
@@ -173,123 +155,112 @@
         <tbody>
 
           @if (cargando() && !datosCargados()) {
-            <tr>
-              <td colspan="9">
-                <div class="empty-state" role="status">
-                  <i class="bi bi-arrow-repeat"></i>
-                  <strong>Cargando historial...</strong>
-                  <span>
-                    Consultando los pedidos registrados en Django.
-                  </span>
-                </div>
-              </td>
-            </tr>
+          <tr>
+            <td colspan="9">
+              <div class="empty-state" role="status">
+                <i class="bi bi-arrow-repeat"></i>
+                <strong>Cargando historial...</strong>
+                <span>
+                  Consultando los pedidos registrados en Django.
+                </span>
+              </div>
+            </td>
+          </tr>
           } @else {
 
-            @for (pedido of pedidosFiltrados(); track pedido.id) {
+          @for (pedido of pedidosFiltrados(); track pedido.id) {
 
-              <tr>
+          <tr>
 
-                <td class="order-id">
-                  #{{ pedido.id }}
-                </td>
+            <td class="order-id">
+              #{{ pedido.id }}
+            </td>
 
-                <td>
-                  {{ pedido.fecha | date:'dd/MM/yyyy, h:mm a' }}
-                </td>
+            <td>
+              {{ pedido.fecha | date:'dd/MM/yyyy, h:mm a' }}
+            </td>
 
-                <td>
-                  {{ pedido.cajeroNombre }}
-                </td>
+            <td>
+              {{ pedido.cajeroNombre }}
+            </td>
 
-                <td>
-                  {{ contarUnidades(pedido) }}
-                </td>
+            <td>
+              {{ contarUnidades(pedido) }}
+            </td>
 
-                <!-- PREPARACIONES -->
+            <!-- PREPARACIONES -->
 
-                <td>
-                  @if (pedido.preparaciones.length > 0) {
+            <td>
+              @if (pedido.preparaciones.length > 0) {
 
-                    <div class="progress-cell">
-                      <span>
-                        {{ contarPreparacionesListas(pedido) }}/{{ pedido.preparaciones.length }}
-                      </span>
+              <div class="progress-cell">
+                <span>
+                  {{ contarPreparacionesListas(pedido) }}/{{ pedido.preparaciones.length }}
+                </span>
 
-                      <div
-                        class="progress-track"
-                        role="progressbar"
-                        [attr.aria-valuenow]="contarPreparacionesListas(pedido)"
-                        [attr.aria-valuemax]="pedido.preparaciones.length"
-                        aria-valuemin="0"
-                        [attr.aria-label]="'Preparaciones listas del pedido ' + pedido.id">
+                <div class="progress-track" role="progressbar" [attr.aria-valuenow]="contarPreparacionesListas(pedido)"
+                  [attr.aria-valuemax]="pedido.preparaciones.length" aria-valuemin="0"
+                  [attr.aria-label]="'Preparaciones listas del pedido ' + pedido.id">
 
-                        <div
-                          class="progress-fill"
-                          [style.width.%]="
+                  <div class="progress-fill" [style.width.%]="
                             contarPreparacionesListas(pedido) /
                             pedido.preparaciones.length * 100
                           ">
-                        </div>
-                      </div>
-                    </div>
-
-                  } @else {
-
-                    <span class="progress-unavailable">
-                      No disponible
-                    </span>
-
-                  }
-                </td>
-
-                <td>
-                  {{ obtenerMetodoPago(pedido.metodoPago) }}
-                </td>
-
-                <td class="order-total">
-                  {{ pedido.total | currency:'MXN':'symbol':'1.2-2' }}
-                </td>
-
-                <td>
-                  <span
-                    class="status-badge"
-                    [class]="'status-' + pedido.estado">
-
-                    {{ obtenerEstado(pedido.estado) }}
-                  </span>
-                </td>
-
-                <td>
-                  <button
-                    type="button"
-                    class="detail-button"
-                    (click)="verDetalle(pedido)"
-                    [attr.aria-label]="'Ver detalle del pedido ' + pedido.id">
-
-                    <i class="bi bi-eye"></i>
-                    Ver detalle
-                  </button>
-                </td>
-
-              </tr>
-
-            } @empty {
-
-              <tr>
-                <td colspan="9">
-                  <div class="empty-state">
-                    <i class="bi bi-inbox"></i>
-                    <strong>No se encontraron pedidos</strong>
-
-                    <span>
-                      Prueba otros filtros o registra una venta desde el POS.
-                    </span>
                   </div>
-                </td>
-              </tr>
+                </div>
+              </div>
 
-            }
+              } @else {
+
+              <span class="progress-unavailable">
+                No disponible
+              </span>
+
+              }
+            </td>
+
+            <td>
+              {{ obtenerMetodoPago(pedido.metodoPago) }}
+            </td>
+
+            <td class="order-total">
+              {{ pedido.total | currency:'MXN':'symbol':'1.2-2' }}
+            </td>
+
+            <td>
+              <span class="status-badge" [class]="'status-' + pedido.estado">
+
+                {{ obtenerEstado(pedido.estado) }}
+              </span>
+            </td>
+
+            <td>
+              <button type="button" class="detail-button" (click)="verDetalle(pedido)"
+                [attr.aria-label]="'Ver detalle del pedido ' + pedido.id">
+
+                <i class="bi bi-eye"></i>
+                Ver detalle
+              </button>
+            </td>
+
+          </tr>
+
+          } @empty {
+
+          <tr>
+            <td colspan="9">
+              <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <strong>No se encontraron pedidos</strong>
+
+                <span>
+                  Prueba otros filtros o registra una venta desde el POS.
+                </span>
+              </div>
+            </td>
+          </tr>
+
+          }
 
           }
 
@@ -323,279 +294,252 @@
 
 @if (pedidoActual(); as pedido) {
 
-  <div class="modal-overlay">
+<div class="modal-overlay">
 
-    <section
-      class="detail-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="detail-title">
+  <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
 
-      <!-- ENCABEZADO -->
+    <!-- ENCABEZADO -->
 
-      <div class="modal-header">
+    <div class="modal-header">
 
-        <div>
-          <h2 id="detail-title">
-            Pedido #{{ pedido.id }}
-          </h2>
+      <div>
+        <h2 id="detail-title">
+          Pedido #{{ pedido.id }}
+        </h2>
 
-          <p>
-            {{ pedido.fecha | date:'dd/MM/yyyy, h:mm a' }}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          class="modal-close"
-          aria-label="Cerrar detalle"
-          (click)="cerrarDetalle()">
-
-          <i class="bi bi-x-lg"></i>
-        </button>
-
+        <p>
+          {{ pedido.fecha | date:'dd/MM/yyyy, h:mm a' }}
+        </p>
       </div>
 
-      <!-- CONTENIDO -->
+      <button type="button" class="modal-close" aria-label="Cerrar detalle" (click)="cerrarDetalle()">
 
-      <div class="modal-body">
+        <i class="bi bi-x-lg"></i>
+      </button>
 
-        <!-- INFORMACIÓN GENERAL -->
+    </div>
 
-        <div class="detail-grid">
+    <!-- CONTENIDO -->
 
-          <div>
-            <span>Estado</span>
-            <strong>
-              {{ obtenerEstado(pedido.estado) }}
-            </strong>
-          </div>
+    <div class="modal-body">
 
-          <div>
-            <span>Cajero</span>
-            <strong>
-              {{ pedido.cajeroNombre }}
-            </strong>
-          </div>
+      <!-- INFORMACIÓN GENERAL -->
 
-          <div>
-            <span>Método de pago</span>
-            <strong>
-              {{ obtenerMetodoPago(pedido.metodoPago) }}
-            </strong>
-          </div>
+      <div class="detail-grid">
 
-          <div>
-            <span>Pago</span>
-            <strong>
-              {{ pedido.pagoConfirmado
-                ? 'Confirmado'
-                : 'Sin confirmar' }}
-            </strong>
-          </div>
-
-        </div>
-
-        <!-- ================================== -->
-        <!-- PRODUCTOS DEL PEDIDO -->
-        <!-- ================================== -->
-
-        <h3>Productos del pedido</h3>
-
-        <div class="detail-list">
-
-          @for (
-            producto of pedido.productos;
-            track producto.productoId
-          ) {
-
-            <div class="detail-item">
-              <div>
-                <strong>
-                  {{ producto.nombre }}
-                </strong>
-
-                <span>
-                  {{ producto.cantidad }} ×
-                  {{ producto.precioUnitario | currency:'MXN':'symbol':'1.2-2' }}
-                </span>
-              </div>
-
-              <strong>
-                {{ producto.subtotal | currency:'MXN':'symbol':'1.2-2' }}
-              </strong>
-            </div>
-
-          }
-
-        </div>
-
-        <!-- ================================== -->
-        <!-- SEGUIMIENTO DE COCINA -->
-        <!-- ================================== -->
-
-        <h3>Seguimiento de cocina</h3>
-
-        @if (pedido.preparaciones.length > 0) {
-
-          <div class="preparation-list">
-
-            @for (
-              preparacion of pedido.preparaciones;
-              track preparacion.id
-            ) {
-
-              <div class="preparation-item">
-
-                <div>
-                  <strong>
-                    {{ preparacion.nombre }}
-                  </strong>
-
-                  <span>
-                    Preparación #{{ preparacion.id }}
-                  </span>
-
-                  @if (preparacion.responsableNombre) {
-                    <small>
-                      Responsable:
-                      {{ preparacion.responsableNombre }}
-                    </small>
-                  }
-
-                  @if (preparacion.inicio) {
-                    <small>
-                      Inicio:
-                      {{ preparacion.inicio | date:'dd/MM/yyyy, h:mm a' }}
-                    </small>
-                  }
-
-                  @if (preparacion.finalizacion) {
-                    <small>
-                      Finalización:
-                      {{ preparacion.finalizacion | date:'dd/MM/yyyy, h:mm a' }}
-                    </small>
-                  }
-                </div>
-
-                <span
-                  class="preparation-status"
-                  [class.preparation-ready]="
-                    preparacion.estado === 'lista'
-                  ">
-
-                  {{ obtenerEstadoPreparacion(preparacion.estado) }}
-                </span>
-
-              </div>
-
-            }
-
-          </div>
-
-        } @else {
-
-          <p class="demo-note">
-            <i class="bi bi-info-circle"></i>
-            El estado general del pedido está actualizado.
-            Los detalles individuales de cocina no están
-            disponibles en esta consulta del historial.
-          </p>
-
-        }
-
-        <!-- ================================== -->
-        <!-- ENTREGA -->
-        <!-- ================================== -->
-
-        @if (
-          pedido.estado === 'entregado' &&
-          pedido.entrega
-        ) {
-
-          <div class="delivery-details">
-            <i class="bi bi-check-circle-fill"></i>
-
-            <div>
-              <strong>Pedido entregado</strong>
-
-              <span>
-                {{ pedido.entrega.colaboradorNombre }}
-              </span>
-
-              <span>
-                {{ pedido.entrega.fecha | date:'dd/MM/yyyy, h:mm a' }}
-              </span>
-            </div>
-          </div>
-
-        }
-
-        <!-- ================================== -->
-        <!-- TOTALES -->
-        <!-- ================================== -->
-
-        <div class="detail-total">
-          <span>Total del pedido</span>
-
+        <div>
+          <span>Estado</span>
           <strong>
-            {{ pedido.total | currency:'MXN':'symbol':'1.2-2' }}
+            {{ obtenerEstado(pedido.estado) }}
           </strong>
         </div>
 
-        <!-- ================================== -->
-        <!-- PAGO EN EFECTIVO -->
-        <!-- ================================== -->
+        <div>
+          <span>Cajero</span>
+          <strong>
+            {{ pedido.cajeroNombre }}
+          </strong>
+        </div>
 
-        @if (pedido.metodoPago === 'efectivo') {
+        <div>
+          <span>Método de pago</span>
+          <strong>
+            {{ obtenerMetodoPago(pedido.metodoPago) }}
+          </strong>
+        </div>
 
-          <div class="cash-info">
+        <div>
+          <span>Pago</span>
+          <strong>
+            {{ pedido.pagoConfirmado
+            ? 'Confirmado'
+            : 'Sin confirmar' }}
+          </strong>
+        </div>
 
-            <div>
-              <span>Importe recibido</span>
-              <strong>
-                {{ pedido.efectivoRecibido | currency:'MXN':'symbol':'1.2-2' }}
-              </strong>
-            </div>
+      </div>
 
-            <div>
-              <span>Cambio</span>
-              <strong>
-                {{ pedido.cambio | currency:'MXN':'symbol':'1.2-2' }}
-              </strong>
-            </div>
+      <!-- ================================== -->
+      <!-- PRODUCTOS DEL PEDIDO -->
+      <!-- ================================== -->
 
+      <h3>Productos del pedido</h3>
+
+      <div class="detail-list">
+
+        <app-detalle-productos-pedido [productos]="pedido.productos" [mostrarPrecios]="true">
+        </app-detalle-productos-pedido>
+
+      </div>
+
+      <!-- ================================== -->
+      <!-- SEGUIMIENTO DE COCINA -->
+      <!-- ================================== -->
+
+      <h3>Seguimiento de cocina</h3>
+
+      @if (pedido.preparaciones.length > 0) {
+
+      <div class="preparation-list">
+
+        @for (
+        preparacion of pedido.preparaciones;
+        track preparacion.id
+        ) {
+
+        <div class="preparation-item">
+
+          <div>
+            <strong>
+              {{ preparacion.nombre }}
+            </strong>
+
+            <span>
+              Preparación #{{ preparacion.id }}
+            </span>
+
+            @if (preparacion.responsableNombre) {
+            <small>
+              Responsable:
+              {{ preparacion.responsableNombre }}
+            </small>
+            }
+
+            @if (preparacion.inicio) {
+            <small>
+              Inicio:
+              {{ preparacion.inicio | date:'dd/MM/yyyy, h:mm a' }}
+            </small>
+            }
+
+            @if (preparacion.finalizacion) {
+            <small>
+              Finalización:
+              {{ preparacion.finalizacion | date:'dd/MM/yyyy, h:mm a' }}
+            </small>
+            }
           </div>
+
+          <span class="preparation-status" [class.preparation-ready]="
+                    preparacion.estado === 'lista'
+                  ">
+
+            {{ obtenerEstadoPreparacion(preparacion.estado) }}
+          </span>
+
+        </div>
 
         }
 
-        <!-- ACLARACIÓN -->
+      </div>
 
-        <p class="demo-note">
-          <i class="bi bi-info-circle"></i>
-          Información registrada en Backend Coffee.
-          Los importes y estados se consultan desde Django y MySQL.
-        </p>
+      } @else {
+
+      <p class="demo-note">
+        <i class="bi bi-info-circle"></i>
+        El estado general del pedido está actualizado.
+        Los detalles individuales de cocina no están
+        disponibles en esta consulta del historial.
+      </p>
+
+      }
+
+      <!-- ================================== -->
+      <!-- ENTREGA -->
+      <!-- ================================== -->
+
+      @if (
+      pedido.estado === 'entregado' &&
+      pedido.entrega
+      ) {
+
+      <div class="delivery-details">
+        <i class="bi bi-check-circle-fill"></i>
+
+        <div>
+          <strong>Pedido entregado</strong>
+
+          <span>
+            {{ pedido.entrega.colaboradorNombre }}
+          </span>
+
+          <span>
+            {{ pedido.entrega.fecha | date:'dd/MM/yyyy, h:mm a' }}
+          </span>
+        </div>
+      </div>
+
+      }
+
+      <!-- ================================== -->
+      <!-- TOTALES -->
+      <!-- ================================== -->
+
+      <div class="detail-total">
+        <span>Total del pedido</span>
+
+        <strong>
+          {{ pedido.total | currency:'MXN':'symbol':'1.2-2' }}
+        </strong>
+      </div>
+
+      <!-- ================================== -->
+      <!-- PAGO EN EFECTIVO -->
+      <!-- ================================== -->
+
+      @if (pedido.metodoPago === 'efectivo') {
+
+      <div class="cash-info">
+
+        <div>
+          <span>Importe recibido</span>
+          <strong>
+            {{ pedido.efectivoRecibido | currency:'MXN':'symbol':'1.2-2' }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Cambio</span>
+          <strong>
+            {{ pedido.cambio | currency:'MXN':'symbol':'1.2-2' }}
+          </strong>
+        </div>
 
       </div>
 
-      <!-- ==================================== -->
-      <!-- ACCIONES DEL MODAL -->
-      <!-- ==================================== -->
+      }
 
-      <div class="modal-actions">
+      <!-- ACLARACIÓN -->
 
-        <button
-          type="button"
-          class="close-button"
-          (click)="cerrarDetalle()">
-          Cerrar
-        </button>
+      <p class="demo-note">
+        <i class="bi bi-info-circle"></i>
+        Información registrada en Backend Coffee.
+        Los importes y estados se consultan desde Django y MySQL.
+      </p>
 
-      </div>
+    </div>
 
-    </section>
+    <!-- ==================================== -->
+    <!-- ACCIONES DEL MODAL -->
+    <!-- ==================================== -->
 
-  </div>
+    <div class="modal-actions">
+
+      <button type="button" class="close-button" (click)="cerrarDetalle()">
+        Cerrar
+      </button>
+
+      <button type="button" class="ticket-button" (click)="imprimirTicket(pedido)">
+
+        <i class="bi bi-printer"></i>
+        Imprimir ticket
+
+      </button>
+
+    </div>
+
+  </section>
+
+</div>
 
 }

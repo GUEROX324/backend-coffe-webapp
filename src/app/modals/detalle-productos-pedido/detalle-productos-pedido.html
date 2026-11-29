@@ -1,0 +1,147 @@
+<div class="order-products">
+
+  @for (
+    producto of productos();
+    track producto.detalleId != null
+      ? 'detalle-' + producto.detalleId
+      : 'indice-' + $index
+  ) {
+
+    <article class="order-product">
+
+      <!-- INFORMACIÓN PRINCIPAL -->
+
+      <div class="product-heading">
+
+        <div class="product-information">
+
+          <strong class="product-name">
+            {{ producto.nombre }}
+          </strong>
+
+          @if (producto.nombreVariante) {
+
+            <span class="product-variant">
+              <i class="bi bi-cup"></i>
+              {{ producto.nombreVariante }}
+            </span>
+
+          }
+
+        </div>
+
+        <span class="product-quantity">
+          ×{{ producto.cantidad }}
+        </span>
+
+      </div>
+
+      <!-- EXTRAS SELECCIONADOS -->
+
+      @if (producto.extras?.length) {
+
+        <div class="product-extras">
+
+          <span class="extras-title">
+            <i class="bi bi-plus-circle"></i>
+            Extras por unidad
+          </span>
+
+          @for (
+            extra of producto.extras ?? [];
+            track extra.extraId
+          ) {
+
+            <div class="extra-row">
+
+              <span>
+                {{ extra.cantidad }} × {{ extra.nombre }}
+              </span>
+
+              @if (mostrarPrecios()) {
+
+                <strong>
+                  +{{ (extra.precioUnitario * extra.cantidad)
+                    | currency:'MXN':'symbol':'1.2-2' }}
+                </strong>
+
+              }
+
+            </div>
+
+          }
+
+        </div>
+
+      } @else {
+
+        <small class="no-extras">
+          Sin extras seleccionados
+        </small>
+
+      }
+
+      <!-- DESGLOSE DE IMPORTES -->
+
+      @if (mostrarPrecios()) {
+
+        <div class="product-prices">
+
+          @if (producto.precioBase != null) {
+
+            <div class="price-row">
+
+              <span>Precio base por unidad</span>
+
+              <strong>
+                {{ producto.precioBase
+                  | currency:'MXN':'symbol':'1.2-2' }}
+              </strong>
+
+            </div>
+
+          }
+
+          <div class="price-row">
+
+            <span>Precio unitario final</span>
+
+            <strong>
+              {{ producto.precioUnitario
+                | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+
+          </div>
+
+          <div class="product-subtotal">
+
+            <span>
+              Subtotal ({{ producto.cantidad }} unidades)
+            </span>
+
+            <strong>
+              {{ producto.subtotal
+                | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+
+          </div>
+
+        </div>
+
+      }
+
+    </article>
+
+  } @empty {
+
+    <div class="empty-products">
+
+      <i class="bi bi-box-seam"></i>
+
+      <span>No hay productos disponibles en este pedido.</span>
+
+    </div>
+
+  }
+
+</div>

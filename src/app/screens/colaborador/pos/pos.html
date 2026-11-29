@@ -40,7 +40,7 @@
   }
 
   <!-- Último pedido -->
-@if (ultimoPedido(); as pedido) {
+  @if (ultimoPedido(); as pedido) {
 
   <section class="order-confirmation">
 
@@ -53,28 +53,28 @@
 
       <p>
         Estado: {{ pedido.estado === 'pendiente'
-          ? 'Pendiente'
-          : pedido.estado }}
+        ? 'Pendiente'
+        : pedido.estado }}
       </p>
 
       <p>
         Método de pago:
         {{ pedido.metodoPago === 'efectivo'
-          ? 'Efectivo'
-          : 'Terminal bancaria' }}
+        ? 'Efectivo'
+        : 'Terminal bancaria' }}
       </p>
 
       @if (pedido.metodoPago === 'efectivo') {
 
-        <p>
-          Efectivo recibido:
-          {{ pedido.efectivoRecibido | currency:'MXN':'symbol':'1.2-2' }}
-        </p>
+      <p>
+        Efectivo recibido:
+        {{ pedido.efectivoRecibido | currency:'MXN':'symbol':'1.2-2' }}
+      </p>
 
-        <p>
-          Cambio:
-          {{ pedido.cambio | currency:'MXN':'symbol':'1.2-2' }}
-        </p>
+      <p>
+        Cambio:
+        {{ pedido.cambio | currency:'MXN':'symbol':'1.2-2' }}
+      </p>
 
       }
 
@@ -86,7 +86,18 @@
 
   </section>
 
-}
+  <div class="ticket-actions">
+
+    <button type="button" class="ticket-button" (click)="imprimirTicket(pedido)">
+
+      <i class="bi bi-printer"></i>
+      Imprimir ticket
+
+    </button>
+
+  </div>
+
+  }
 
 
   <div class="pos-grid">
@@ -440,73 +451,73 @@
     <div class="payment-body">
 
       <!-- Resumen -->
-<div class="payment-summary">
+      <div class="payment-summary">
 
-  <h3>Resumen del pedido</h3>
+        <h3>Resumen del pedido</h3>
 
-  @for (item of detalleCarrito(); track item.clave) {
+        @for (item of detalleCarrito(); track item.clave) {
 
-    <div class="payment-item">
+        <div class="payment-item">
 
-      <div class="payment-product-detail">
+          <div class="payment-product-detail">
 
-        <strong>
-          {{ item.nombre }} × {{ item.cantidad }}
-        </strong>
+            <strong>
+              {{ item.nombre }} × {{ item.cantidad }}
+            </strong>
 
-        @if (item.nombreVariante) {
+            @if (item.nombreVariante) {
 
-          <span class="payment-variant">
-            <i class="bi bi-cup"></i>
-            {{ item.nombreVariante }}
-          </span>
+            <span class="payment-variant">
+              <i class="bi bi-cup"></i>
+              {{ item.nombreVariante }}
+            </span>
 
-        }
+            }
 
-        @if (item.extras.length > 0) {
+            @if (item.extras.length > 0) {
 
-          <div class="payment-extras">
+            <div class="payment-extras">
 
-            @for (extra of item.extras; track extra.id) {
+              @for (extra of item.extras; track extra.id) {
 
               <span>
                 {{ extra.cantidad }} × {{ extra.nombre }}
               </span>
 
+              }
+
+              <small>Extras por cada unidad</small>
+
+            </div>
+
             }
 
-            <small>Extras por cada unidad</small>
+            <small class="payment-unit-price">
+              {{ item.precio | currency:'MXN':'symbol':'1.2-2' }}
+              por unidad
+            </small>
 
           </div>
 
+          <strong class="payment-item-subtotal">
+            {{ item.subtotal | currency:'MXN':'symbol':'1.2-2' }}
+          </strong>
+
+        </div>
+
         }
 
-        <small class="payment-unit-price">
-          {{ item.precio | currency:'MXN':'symbol':'1.2-2' }}
-          por unidad
-        </small>
+        <div class="payment-total">
+
+          <span>Total estimado</span>
+
+          <strong>
+            {{ total() | currency:'MXN':'symbol':'1.2-2' }}
+          </strong>
+
+        </div>
 
       </div>
-
-      <strong class="payment-item-subtotal">
-        {{ item.subtotal | currency:'MXN':'symbol':'1.2-2' }}
-      </strong>
-
-    </div>
-
-  }
-
-  <div class="payment-total">
-
-    <span>Total estimado</span>
-
-    <strong>
-      {{ total() | currency:'MXN':'symbol':'1.2-2' }}
-    </strong>
-
-  </div>
-
-</div>
 
       <!-- Método de pago -->
       <div class="payment-method">

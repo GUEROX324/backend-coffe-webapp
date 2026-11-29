@@ -1,4 +1,4 @@
-
+import { DetalleProductosPedido } from '../../../modals/detalle-productos-pedido/detalle-productos-pedido';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -8,7 +8,7 @@ import { Auth } from '../../../services/auth';
 import { Pedido, Pedidos } from '../../../services/pedidos';
 
 @Component({
-  imports: [CurrencyPipe, DatePipe, FormsModule],
+  imports: [CurrencyPipe, DatePipe, FormsModule, DetalleProductosPedido],
   selector: 'app-entregas',
   styleUrl: './entregas.scss',
   templateUrl: './entregas.html',

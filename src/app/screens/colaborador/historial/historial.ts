@@ -1,18 +1,20 @@
-
+import { DetalleProductosPedido } from '../../../modals/detalle-productos-pedido/detalle-productos-pedido';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EstadoPedido, EstadoPreparacion, MetodoPago, Pedido, Pedidos } from '../../../services/pedidos';
 import { forkJoin, finalize, catchError, of } from 'rxjs';
+import { imprimirTicketVenta } from '../../../services/ticket-venta';
 
 @Component({
-  imports: [CurrencyPipe, DatePipe, FormsModule],
+  imports: [CurrencyPipe, DatePipe, FormsModule, DetalleProductosPedido],
   selector: 'app-historial',
   styleUrl: './historial.scss',
   templateUrl: './historial.html',
 })
 export class Historial implements OnInit {
+
   readonly pedidosService = inject(Pedidos);
 
   // ==========================================
@@ -88,9 +90,13 @@ export class Historial implements OnInit {
             .toLocaleLowerCase('es-MX')
             .includes(texto) ||
           pedido.productos.some(producto =>
-            producto.nombre
-              .toLocaleLowerCase('es-MX')
-              .includes(texto)
+            [
+              producto.nombre,
+              producto.nombreVariante ?? '',
+              ...(producto.extras ?? []).map(extra => extra.nombre)
+            ].some(valor =>
+              valor.toLocaleLowerCase('es-MX').includes(texto)
+            )
           );
 
         const coincideEstado =
@@ -323,6 +329,14 @@ export class Historial implements OnInit {
     this.busqueda.set('');
     this.filtroEstado.set('todos');
     this.filtroPago.set('todos');
+  }
+
+  // =====================================================
+  // REIMPRESIÓN DE TICKET
+  // =====================================================
+
+  imprimirTicket(pedido: Pedido): void {
+    imprimirTicketVenta(pedido);
   }
 
   // ==========================================

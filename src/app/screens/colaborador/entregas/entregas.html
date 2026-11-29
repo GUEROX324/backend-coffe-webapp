@@ -1,4 +1,3 @@
-
 <div class="entregas-page">
 
   <!-- ====================================== -->
@@ -11,11 +10,7 @@
       <p>Consulta los pedidos terminados por cocina y confirma su entrega.</p>
     </div>
 
-    <button
-      type="button"
-      class="refresh-button"
-      [disabled]="cargando() || procesando()"
-      (click)="cargarDatos()">
+    <button type="button" class="refresh-button" [disabled]="cargando() || procesando()" (click)="cargarDatos()">
       <i class="bi bi-arrow-clockwise"></i>
       {{ cargando() ? 'Actualizando...' : 'Actualizar pedidos' }}
     </button>
@@ -54,24 +49,21 @@
   <!-- ====================================== -->
 
   @if (mensaje()) {
-    <div class="result-message" role="status">
-      <i class="bi bi-check-circle"></i>
-      <span>{{ mensaje() }}</span>
+  <div class="result-message" role="status">
+    <i class="bi bi-check-circle"></i>
+    <span>{{ mensaje() }}</span>
 
-      <button
-        type="button"
-        aria-label="Cerrar mensaje"
-        (click)="mensaje.set('')">
-        <i class="bi bi-x-lg"></i>
-      </button>
-    </div>
+    <button type="button" aria-label="Cerrar mensaje" (click)="mensaje.set('')">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
   }
 
   @if (error() && !confirmacionAbierta()) {
-    <div class="error-message" role="alert">
-      <i class="bi bi-exclamation-triangle"></i>
-      <span>{{ error() }}</span>
-    </div>
+  <div class="error-message" role="alert">
+    <i class="bi bi-exclamation-triangle"></i>
+    <span>{{ error() }}</span>
+  </div>
   }
 
   <!-- ====================================== -->
@@ -102,27 +94,17 @@
       <div class="search-field">
         <i class="bi bi-search"></i>
 
-        <input
-          type="search"
-          placeholder="Buscar pedido o producto..."
-          aria-label="Buscar pedidos"
-          [ngModel]="busqueda()"
-          (ngModelChange)="busqueda.set($event)">
+        <input type="search" placeholder="Buscar pedido o producto..." aria-label="Buscar pedidos"
+          [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)">
       </div>
 
-      <select
-        aria-label="Filtrar por estado"
-        [ngModel]="filtroEstado()"
-        (ngModelChange)="filtroEstado.set($event)">
+      <select aria-label="Filtrar por estado" [ngModel]="filtroEstado()" (ngModelChange)="filtroEstado.set($event)">
         <option value="listo">Listos para entregar</option>
         <option value="entregado">Entregados</option>
         <option value="todos">Todos</option>
       </select>
 
-      <button
-        type="button"
-        class="clear-button"
-        (click)="limpiarFiltros()">
+      <button type="button" class="clear-button" (click)="limpiarFiltros()">
         <i class="bi bi-arrow-counterclockwise"></i>
         Limpiar
       </button>
@@ -135,164 +117,151 @@
 
     @if (cargando() && !datosCargados()) {
 
-      <div class="empty-state" role="status">
-        <i class="bi bi-arrow-repeat"></i>
-        <h3>Cargando pedidos...</h3>
-        <p>Consultando los registros de Django y MySQL.</p>
-      </div>
+    <div class="empty-state" role="status">
+      <i class="bi bi-arrow-repeat"></i>
+      <h3>Cargando pedidos...</h3>
+      <p>Consultando los registros de Django y MySQL.</p>
+    </div>
 
     } @else {
 
-      <!-- ==================================== -->
-      <!-- TARJETAS DE PEDIDOS -->
-      <!-- ==================================== -->
+    <!-- ==================================== -->
+    <!-- TARJETAS DE PEDIDOS -->
+    <!-- ==================================== -->
 
-      <div class="orders-grid">
+    <div class="orders-grid">
 
-        @for (pedido of pedidosFiltrados(); track pedido.id) {
+      @for (pedido of pedidosFiltrados(); track pedido.id) {
 
-          <article class="order-card">
+      <article class="order-card">
 
-            <!-- ENCABEZADO DE TARJETA -->
+        <!-- ENCABEZADO DE TARJETA -->
 
-            <div class="order-header">
+        <div class="order-header">
 
-              <div>
-                <span class="order-number">
-                  Pedido #{{ pedido.id }}
-                </span>
+          <div>
+            <span class="order-number">
+              Pedido #{{ pedido.id }}
+            </span>
 
-                <span class="order-date">
-                  {{ pedido.fecha | date:'dd/MM/yyyy, h:mm a' }}
-                </span>
-              </div>
-
-              <span
-                class="status-badge"
-                [class.status-ready]="pedido.estado === 'listo'"
-                [class.status-delivered]="pedido.estado === 'entregado'">
-
-                {{ pedido.estado === 'listo'
-                  ? 'Listo'
-                  : 'Entregado' }}
-              </span>
-
-            </div>
-
-            <!-- CONTENIDO DEL PEDIDO -->
-
-            <div class="order-content">
-
-              <div class="order-meta">
-
-                <span>
-                  <i class="bi bi-box-seam"></i>
-                  {{ contarUnidades(pedido) }} unidades
-                </span>
-
-                <span>
-                  <i class="bi bi-check-circle"></i>
-
-                  {{ pedido.pagoConfirmado
-                    ? 'Pago confirmado'
-                    : 'Pago pendiente' }}
-                </span>
-
-              </div>
-
-              <h3>Productos del pedido</h3>
-
-              <div class="product-list">
-
-                @for (
-                  producto of pedido.productos;
-                  track producto.productoId
-                ) {
-                  <div class="product-row">
-                    <span>{{ producto.nombre }}</span>
-                    <strong>× {{ producto.cantidad }}</strong>
-                  </div>
-                }
-
-              </div>
-
-              <div class="order-total">
-                <span>Total</span>
-                <strong>
-                  {{ pedido.total | currency:'MXN':'symbol':'1.2-2' }}
-                </strong>
-              </div>
-
-              <!-- INFORMACIÓN DE ENTREGA -->
-
-              @if (
-                pedido.estado === 'entregado' &&
-                pedido.entrega
-              ) {
-                <div class="delivery-info">
-                  <i class="bi bi-person-check"></i>
-
-                  <div>
-                    <strong>
-                      {{ pedido.entrega.colaboradorNombre }}
-                    </strong>
-
-                    <span>
-                      Entregado:
-                      {{ pedido.entrega.fecha | date:'dd/MM/yyyy, h:mm a' }}
-                    </span>
-                  </div>
-                </div>
-              }
-
-            </div>
-
-            <!-- ACCIONES -->
-
-            <div class="order-actions">
-
-              @if (pedido.estado === 'listo') {
-
-                <button
-                  type="button"
-                  class="delivery-button"
-                  [disabled]="cargando() || procesando() || !pedido.pagoConfirmado"
-                  (click)="abrirConfirmacion(pedido)">
-
-                  <i class="bi bi-box-arrow-up-right"></i>
-                  Confirmar entrega
-                </button>
-
-              } @else {
-
-                <span class="delivered-label">
-                  <i class="bi bi-check-circle-fill"></i>
-                  Pedido entregado
-                </span>
-
-              }
-
-            </div>
-
-          </article>
-
-        } @empty {
-
-          <div class="empty-state">
-            <i class="bi bi-clipboard-check"></i>
-
-            <h3>No hay pedidos para mostrar</h3>
-
-            <p>
-              No encontramos pedidos con los filtros seleccionados.
-              Los pedidos terminados por cocina aparecerán
-              al actualizar la lista.
-            </p>
+            <span class="order-date">
+              {{ pedido.fecha | date:'dd/MM/yyyy, h:mm a' }}
+            </span>
           </div>
 
-        }
+          <span class="status-badge" [class.status-ready]="pedido.estado === 'listo'"
+            [class.status-delivered]="pedido.estado === 'entregado'">
 
+            {{ pedido.estado === 'listo'
+            ? 'Listo'
+            : 'Entregado' }}
+          </span>
+
+        </div>
+
+        <!-- CONTENIDO DEL PEDIDO -->
+
+        <div class="order-content">
+
+          <div class="order-meta">
+
+            <span>
+              <i class="bi bi-box-seam"></i>
+              {{ contarUnidades(pedido) }} unidades
+            </span>
+
+            <span>
+              <i class="bi bi-check-circle"></i>
+
+              {{ pedido.pagoConfirmado
+              ? 'Pago confirmado'
+              : 'Pago pendiente' }}
+            </span>
+
+          </div>
+
+          <h3>Productos del pedido</h3>
+
+          <div class="product-list">
+            <app-detalle-productos-pedido [productos]="pedido.productos" [mostrarPrecios]="false">
+            </app-detalle-productos-pedido>
+
+          </div>
+
+          <div class="order-total">
+            <span>Total</span>
+            <strong>
+              {{ pedido.total | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+
+          <!-- INFORMACIÓN DE ENTREGA -->
+
+          @if (
+          pedido.estado === 'entregado' &&
+          pedido.entrega
+          ) {
+          <div class="delivery-info">
+            <i class="bi bi-person-check"></i>
+
+            <div>
+              <strong>
+                {{ pedido.entrega.colaboradorNombre }}
+              </strong>
+
+              <span>
+                Entregado:
+                {{ pedido.entrega.fecha | date:'dd/MM/yyyy, h:mm a' }}
+              </span>
+            </div>
+          </div>
+          }
+
+        </div>
+
+        <!-- ACCIONES -->
+
+        <div class="order-actions">
+
+          @if (pedido.estado === 'listo') {
+
+          <button type="button" class="delivery-button"
+            [disabled]="cargando() || procesando() || !pedido.pagoConfirmado" (click)="abrirConfirmacion(pedido)">
+
+            <i class="bi bi-box-arrow-up-right"></i>
+            Confirmar entrega
+          </button>
+
+          } @else {
+
+          <span class="delivered-label">
+            <i class="bi bi-check-circle-fill"></i>
+            Pedido entregado
+          </span>
+
+          }
+
+        </div>
+
+      </article>
+
+      } @empty {
+
+      <div class="empty-state">
+        <i class="bi bi-clipboard-check"></i>
+
+        <h3>No hay pedidos para mostrar</h3>
+
+        <p>
+          No encontramos pedidos con los filtros seleccionados.
+          Los pedidos terminados por cocina aparecerán
+          al actualizar la lista.
+        </p>
       </div>
+
+      }
+
+    </div>
 
     }
 
@@ -306,118 +275,111 @@
 
 @if (confirmacionAbierta() && pedidoActual(); as pedido) {
 
-  <div class="modal-overlay">
+<div class="modal-overlay">
 
-    <section
-      class="delivery-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="delivery-title">
+  <section class="delivery-modal" role="dialog" aria-modal="true" aria-labelledby="delivery-title">
 
-      <!-- ENCABEZADO DEL MODAL -->
+    <!-- ENCABEZADO DEL MODAL -->
 
-      <div class="modal-header">
+    <div class="modal-header">
+
+      <div>
+        <h2 id="delivery-title">Confirmar entrega</h2>
+        <p>Pedido #{{ pedido.id }}</p>
+      </div>
+
+      <button type="button" class="modal-close" [disabled]="procesando()" (click)="cerrarConfirmacion()"
+        aria-label="Cerrar ventana">
+
+        <i class="bi bi-x-lg"></i>
+      </button>
+
+    </div>
+
+    <!-- CONTENIDO DEL MODAL -->
+
+    <div class="modal-body">
+
+      <div class="modal-icon">
+        <i class="bi bi-bag-check"></i>
+      </div>
+
+      <h3>¿Confirmas que entregaste este pedido?</h3>
+
+      <p>
+        Esta acción registrará al colaborador responsable
+        y la fecha de entrega en Django y MySQL.
+
+        Una vez confirmada, el pedido quedará como entregado.
+      </p>
+
+      <div class="modal-summary">
 
         <div>
-          <h2 id="delivery-title">Confirmar entrega</h2>
-          <p>Pedido #{{ pedido.id }}</p>
+          <span>Pedido</span>
+          <strong>#{{ pedido.id }}</strong>
         </div>
 
-        <button
-          type="button"
-          class="modal-close"
-          [disabled]="procesando()"
-          (click)="cerrarConfirmacion()"
-          aria-label="Cerrar ventana">
+        <div>
+          <span>Productos</span>
+          <strong>
+            {{ contarUnidades(pedido) }} unidades
+          </strong>
+        </div>
 
-          <i class="bi bi-x-lg"></i>
-        </button>
+        <div>
+          <span>Total</span>
+          <strong>
+            {{ pedido.total | currency:'MXN':'symbol':'1.2-2' }}
+          </strong>
+        </div>
 
       </div>
 
-      <!-- CONTENIDO DEL MODAL -->
+      <div class="delivery-product-check">
 
-      <div class="modal-body">
+        <h3>Verifica los productos antes de entregar</h3>
 
-        <div class="modal-icon">
-          <i class="bi bi-bag-check"></i>
-        </div>
-
-        <h3>¿Confirmas que entregaste este pedido?</h3>
-
-        <p>
-          Esta acción registrará al colaborador responsable
-          y la fecha de entrega en Django y MySQL.
-
-          Una vez confirmada, el pedido quedará como entregado.
-        </p>
-
-        <div class="modal-summary">
-
-          <div>
-            <span>Pedido</span>
-            <strong>#{{ pedido.id }}</strong>
-          </div>
-
-          <div>
-            <span>Productos</span>
-            <strong>
-              {{ contarUnidades(pedido) }} unidades
-            </strong>
-          </div>
-
-          <div>
-            <span>Total</span>
-            <strong>
-              {{ pedido.total | currency:'MXN':'symbol':'1.2-2' }}
-            </strong>
-          </div>
-
-        </div>
-
-        @if (error()) {
-          <div class="error-message" role="alert">
-            <i class="bi bi-exclamation-triangle"></i>
-            <span>{{ error() }}</span>
-          </div>
-        }
+        <app-detalle-productos-pedido [productos]="pedido.productos" [mostrarPrecios]="false">
+        </app-detalle-productos-pedido>
 
       </div>
 
-      <!-- BOTONES DEL MODAL -->
+      @if (error()) {
+      <div class="error-message" role="alert">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span>{{ error() }}</span>
+      </div>
+      }
 
-      <div class="modal-actions">
+    </div>
 
-        <button
-          type="button"
-          class="cancel-button"
-          [disabled]="procesando()"
-          (click)="cerrarConfirmacion()">
-          Cancelar
-        </button>
+    <!-- BOTONES DEL MODAL -->
 
-        <button
-          type="button"
-          class="delivery-button"
-          [disabled]="procesando() || pedido.estado !== 'listo' || !pedido.pagoConfirmado"
-          (click)="confirmarEntrega()">
+    <div class="modal-actions">
 
-          <i
-            [class]="procesando()
+      <button type="button" class="cancel-button" [disabled]="procesando()" (click)="cerrarConfirmacion()">
+        Cancelar
+      </button>
+
+      <button type="button" class="delivery-button"
+        [disabled]="procesando() || pedido.estado !== 'listo' || !pedido.pagoConfirmado" (click)="confirmarEntrega()">
+
+        <i [class]="procesando()
               ? 'bi bi-hourglass-split'
               : 'bi bi-check-lg'">
-          </i>
+        </i>
 
-          {{ procesando()
-            ? 'Registrando entrega...'
-            : 'Confirmar entrega' }}
+        {{ procesando()
+        ? 'Registrando entrega...'
+        : 'Confirmar entrega' }}
 
-        </button>
+      </button>
 
-      </div>
+    </div>
 
-    </section>
+  </section>
 
-  </div>
+</div>
 
 }

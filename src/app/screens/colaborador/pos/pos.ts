@@ -11,6 +11,7 @@ import { Caja } from '../../../services/caja';
 import { DatosSelectorProductoPos, SelectorProductoPos } from '../../../modals/selector-producto-pos/selector-producto-pos';
 import { environment } from "../../../environments/environment";
 import { PersonalizacionSeleccionada, ProductoPersonalizable, RespuestaMenuPersonalizadoAPI, calcularPrecioPersonalizado, normalizarProductoMenu, crearClavePersonalizacion } from '../../../services/menu-personalizado';
+import { imprimirTicketVenta } from '../../../services/ticket-venta';
 
 interface ItemCarrito extends PersonalizacionSeleccionada {
   clave: string;
@@ -222,16 +223,16 @@ export class Pos implements OnInit {
   // VALIDAR CONTINUACIÓN AL COBRO
   // =====================================================
 
-readonly puedeContinuar = computed(() =>
-  this.totalUnidades() > 0 &&
-  this.totalUnidades() <= 30 &&
-  !this.hayProductosNoDisponibles() &&
-  this.total() > 0 &&
-  !this.cargandoCatalogo() &&
-  !this.procesando() &&
-  this.menuPersonalizadoListo() &&
-  !this.selectorAbierto()
-);
+  readonly puedeContinuar = computed(() =>
+    this.totalUnidades() > 0 &&
+    this.totalUnidades() <= 30 &&
+    !this.hayProductosNoDisponibles() &&
+    this.total() > 0 &&
+    !this.cargandoCatalogo() &&
+    !this.procesando() &&
+    this.menuPersonalizadoListo() &&
+    !this.selectorAbierto()
+  );
   // =====================================================
   // VALIDACIÓN DEL PAGO
   // =====================================================
@@ -777,208 +778,216 @@ readonly puedeContinuar = computed(() =>
   // CONFIRMAR COBRO Y REGISTRAR PEDIDO
   // =====================================================
 
-confirmarCobro(): void {
-  if (this.procesando() || !this.modalCobroAbierto()) {
-    return;
-  }
+  confirmarCobro(): void {
+    if (this.procesando() || !this.modalCobroAbierto()) {
+      return;
+    }
 
-  this.errorCobro.set('');
+    this.errorCobro.set('');
 
-  const usuario = this.auth.usuario();
-  const turno = this.cajaService.turnoActivo();
+    const usuario = this.auth.usuario();
+    const turno = this.cajaService.turnoActivo();
 
-  // =====================================================
-  // VALIDAR SESIÓN
-  // =====================================================
+    // =====================================================
+    // VALIDAR SESIÓN
+    // =====================================================
 
-  if (!usuario) {
-    this.errorCobro.set(
-      'Tu sesión no está disponible. Inicia sesión nuevamente.'
-    );
-    return;
-  }
+    if (!usuario) {
+      this.errorCobro.set(
+        'Tu sesión no está disponible. Inicia sesión nuevamente.'
+      );
+      return;
+    }
 
-  // =====================================================
-  // VALIDAR CAJA
-  // =====================================================
+    // =====================================================
+    // VALIDAR CAJA
+    // =====================================================
 
-  if (!turno) {
-    this.errorCobro.set(
-      'Debes abrir tu caja antes de registrar una venta.'
-    );
-    return;
-  }
+    if (!turno) {
+      this.errorCobro.set(
+        'Debes abrir tu caja antes de registrar una venta.'
+      );
+      return;
+    }
 
-  if (turno.colaboradorId !== usuario.id) {
-    this.errorCobro.set(
-      'La caja activa pertenece a otro colaborador.'
-    );
-    return;
-  }
+    if (turno.colaboradorId !== usuario.id) {
+      this.errorCobro.set(
+        'La caja activa pertenece a otro colaborador.'
+      );
+      return;
+    }
 
-  // =====================================================
-  // VALIDAR CARRITO
-  // =====================================================
+    // =====================================================
+    // VALIDAR CARRITO
+    // =====================================================
 
-  if (!this.puedeContinuar()) {
-    this.errorCobro.set(
-      'Revisa los productos y sus configuraciones antes de continuar.'
-    );
-    return;
-  }
+    if (!this.puedeContinuar()) {
+      this.errorCobro.set(
+        'Revisa los productos y sus configuraciones antes de continuar.'
+      );
+      return;
+    }
 
-  if (this.totalUnidades() > 30) {
-    this.errorCobro.set(
-      'No puedes registrar más de 30 unidades por pedido.'
-    );
-    return;
-  }
+    if (this.totalUnidades() > 30) {
+      this.errorCobro.set(
+        'No puedes registrar más de 30 unidades por pedido.'
+      );
+      return;
+    }
 
-  // =====================================================
-  // VALIDAR MÉTODO DE PAGO
-  // =====================================================
+    // =====================================================
+    // VALIDAR MÉTODO DE PAGO
+    // =====================================================
 
-  if (!this.pagoValido()) {
-    this.errorCobro.set(
-      'Verifica el método de pago y el importe recibido.'
-    );
-    return;
-  }
+    if (!this.pagoValido()) {
+      this.errorCobro.set(
+        'Verifica el método de pago y el importe recibido.'
+      );
+      return;
+    }
 
-  // =====================================================
-  // PREPARAR PRODUCTOS Y PERSONALIZACIONES
-  // =====================================================
+    // =====================================================
+    // PREPARAR PRODUCTOS Y PERSONALIZACIONES
+    // =====================================================
 
-  const productos = this.detalleCarrito().map(item => ({
-    productoId: item.productoId,
-    nombre: item.nombre,
+    const productos = this.detalleCarrito().map(item => ({
+      productoId: item.productoId,
+      nombre: item.nombre,
 
-    varianteId: item.varianteId,
-    nombreVariante: item.nombreVariante,
+      varianteId: item.varianteId,
+      nombreVariante: item.nombreVariante,
 
-    precioBase: item.precioBase,
-    precioUnitario: item.precio,
+      precioBase: item.precioBase,
+      precioUnitario: item.precio,
 
-    cantidad: item.cantidad,
-    subtotal: item.subtotal,
+      cantidad: item.cantidad,
+      subtotal: item.subtotal,
 
-    extras: item.extras.map(extra => ({
-      extraId: extra.id,
-      nombre: extra.nombre,
-      precioUnitario: extra.precio,
-      cantidad: extra.cantidad
-    }))
-  }));
+      extras: item.extras.map(extra => ({
+        extraId: extra.id,
+        nombre: extra.nombre,
+        precioUnitario: extra.precio,
+        cantidad: extra.cantidad
+      }))
+    }));
 
-  const totalEstimado = this.total();
-  const metodo = this.metodoPago();
+    const totalEstimado = this.total();
+    const metodo = this.metodoPago();
 
-  const efectivo = metodo === 'efectivo'
-    ? Number(this.efectivoRecibido())
-    : null;
+    const efectivo = metodo === 'efectivo'
+      ? Number(this.efectivoRecibido())
+      : null;
 
-  this.procesando.set(true);
+    this.procesando.set(true);
 
-  // =====================================================
-  // REGISTRAR PEDIDO EN DJANGO
-  // =====================================================
+    // =====================================================
+    // REGISTRAR PEDIDO EN DJANGO
+    // =====================================================
 
-  try {
-    this.pedidosService.registrarPedido({
-      cajeroId: usuario.id,
-      cajeroNombre: usuario.nombre,
-      productos,
-      metodoPago: metodo,
-      efectivoRecibido: efectivo
-    }).pipe(
-      finalize(() => this.procesando.set(false))
-    ).subscribe({
+    try {
+      this.pedidosService.registrarPedido({
+        cajeroId: usuario.id,
+        cajeroNombre: usuario.nombre,
+        productos,
+        metodoPago: metodo,
+        efectivoRecibido: efectivo
+      }).pipe(
+        finalize(() => this.procesando.set(false))
+      ).subscribe({
 
-      next: pedido => {
+        next: pedido => {
 
-        // Utilizar exclusivamente los datos definitivos de Django.
+          // Utilizar exclusivamente los datos definitivos de Django.
 
-        this.ultimoPedido.set(pedido);
-        this.carritoData.set([]);
-        this.modalCobroAbierto.set(false);
+          this.ultimoPedido.set(pedido);
+          this.carritoData.set([]);
+          this.modalCobroAbierto.set(false);
 
-        this.efectivoRecibido.set('');
-        this.terminalConfirmada.set(false);
+          this.efectivoRecibido.set('');
+          this.terminalConfirmada.set(false);
 
-        this.errorCobro.set('');
-        this.error.set('');
+          this.errorCobro.set('');
+          this.error.set('');
 
-        const totalDiferente =
-          Math.round(totalEstimado * 100) !==
-          Math.round(pedido.total * 100);
+          const totalDiferente =
+            Math.round(totalEstimado * 100) !==
+            Math.round(pedido.total * 100);
 
-        if (totalDiferente) {
-          this.mensaje.set(
-            `Pedido #${pedido.id} registrado por ` +
-            `${pedido.total.toFixed(2)} MXN.`
-          );
+          if (totalDiferente) {
+            this.mensaje.set(
+              `Pedido #${pedido.id} registrado por ` +
+              `${pedido.total.toFixed(2)} MXN.`
+            );
 
-          this.error.set(
-            'El importe definitivo cambió respecto al estimado. ' +
-            'Verifica el pago y realiza la conciliación correspondiente. ' +
-            'No registres nuevamente el pedido.'
-          );
+            this.error.set(
+              'El importe definitivo cambió respecto al estimado. ' +
+              'Verifica el pago y realiza la conciliación correspondiente. ' +
+              'No registres nuevamente el pedido.'
+            );
 
-          return;
-        }
+            return;
+          }
 
-        if (pedido.metodoPago === 'efectivo') {
-          this.mensaje.set(
-            `Pedido #${pedido.id} registrado correctamente. ` +
-            `Total: $${pedido.total.toFixed(2)} MXN. ` +
-            `Cambio: $${pedido.cambio.toFixed(2)} MXN.`
-          );
-        } else {
-          this.mensaje.set(
-            `Pedido #${pedido.id} registrado correctamente. ` +
-            `Total: $${pedido.total.toFixed(2)} MXN.`
-          );
-        }
-      },
+          if (pedido.metodoPago === 'efectivo') {
+            this.mensaje.set(
+              `Pedido #${pedido.id} registrado correctamente. ` +
+              `Total: $${pedido.total.toFixed(2)} MXN. ` +
+              `Cambio: $${pedido.cambio.toFixed(2)} MXN.`
+            );
+          } else {
+            this.mensaje.set(
+              `Pedido #${pedido.id} registrado correctamente. ` +
+              `Total: $${pedido.total.toFixed(2)} MXN.`
+            );
+          }
+        },
 
-      error: error => {
+        error: error => {
 
-        // Conservar el carrito cuando la solicitud falle.
+          // Conservar el carrito cuando la solicitud falle.
 
-        if (
-          error instanceof HttpErrorResponse &&
-          (error.status === 0 || error.status >= 500)
-        ) {
+          if (
+            error instanceof HttpErrorResponse &&
+            (error.status === 0 || error.status >= 500)
+          ) {
+            this.errorCobro.set(
+              'No fue posible confirmar el resultado de la operación. ' +
+              'Consulta el historial antes de reintentar para evitar ' +
+              'registrar una venta duplicada.'
+            );
+
+            return;
+          }
+
           this.errorCobro.set(
-            'No fue posible confirmar el resultado de la operación. ' +
-            'Consulta el historial antes de reintentar para evitar ' +
-            'registrar una venta duplicada.'
+            this.obtenerMensajeError(
+              error,
+              'No fue posible registrar el pedido.'
+            )
           );
-
-          return;
         }
 
-        this.errorCobro.set(
-          this.obtenerMensajeError(
-            error,
-            'No fue posible registrar el pedido.'
-          )
-        );
-      }
+      });
 
-    });
+    } catch (error) {
+      this.procesando.set(false);
 
-  } catch (error) {
-    this.procesando.set(false);
-
-    this.errorCobro.set(
-      this.obtenerMensajeError(
-        error,
-        'No fue posible registrar el pedido.'
-      )
-    );
+      this.errorCobro.set(
+        this.obtenerMensajeError(
+          error,
+          'No fue posible registrar el pedido.'
+        )
+      );
+    }
   }
-}
+
+  // =====================================================
+  // IMPRIMIR TICKET
+  // =====================================================
+
+  imprimirTicket(pedido: Pedido): void {
+    imprimirTicketVenta(pedido);
+  }
   // =====================================================
   // MENSAJES DE ERROR
   // =====================================================

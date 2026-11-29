@@ -740,3 +740,20 @@
     width: 100%;
   }
 }
+
+
+// =====================================================
+// VERIFICACIÓN DE PRODUCTOS
+// =====================================================
+
+.delivery-product-check {
+  margin-top: 20px;
+  text-align: left;
+
+  > h3 {
+    margin-bottom: 12px;
+    color: var(--coffee-text);
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
