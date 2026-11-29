@@ -1,0 +1,279 @@
+<div class="selector-header" mat-dialog-title>
+  <div class="product-icon">
+    <i class="bi bi-cup-hot-fill"></i>
+  </div>
+
+  <div class="header-information">
+    <span>PERSONALIZAR PRODUCTO</span>
+    <h2>{{ producto.nombre }}</h2>
+  </div>
+
+  <button
+    type="button"
+    class="close-button"
+    aria-label="Cerrar personalización"
+    (click)="cancelar()">
+    <i class="bi bi-x-lg"></i>
+  </button>
+</div>
+
+<mat-dialog-content class="selector-content">
+
+  <!-- INFORMACIÓN DEL PRODUCTO -->
+
+  <section class="product-summary">
+
+    @if (producto.imagen) {
+      <img
+        [src]="producto.imagen"
+        [alt]="producto.nombre">
+    }
+
+    <div>
+      <strong>{{ producto.nombre }}</strong>
+      <p>{{ producto.descripcion }}</p>
+    </div>
+
+  </section>
+
+  <!-- TAMAÑOS -->
+
+  @if (producto.variantes.length > 0) {
+
+    <section class="selector-section">
+
+      <div class="section-header">
+        <h3>
+          <i class="bi bi-cup"></i>
+          Selecciona el tamaño
+        </h3>
+        <span>Obligatorio</span>
+      </div>
+
+      <div class="variant-list">
+
+        @for (variante of producto.variantes; track variante.id) {
+
+          <button
+            type="button"
+            class="variant-button"
+            [class.selected]="varianteSeleccionada() === variante.id"
+            [attr.aria-pressed]="varianteSeleccionada() === variante.id"
+            [disabled]="!variante.activo"
+            (click)="seleccionarVariante(variante.id)">
+
+            <i [class]="varianteSeleccionada() === variante.id
+              ? 'bi bi-check-circle-fill'
+              : 'bi bi-circle'">
+            </i>
+
+            <span>{{ variante.nombre }}</span>
+
+            <strong>
+              {{ variante.precio | currency:'MXN':'symbol':'1.2-2' }}
+            </strong>
+
+          </button>
+
+        }
+
+      </div>
+
+    </section>
+
+  }
+
+  <!-- EXTRAS -->
+
+  @if (producto.extras.length > 0) {
+
+    <section class="selector-section">
+
+      <div class="section-header">
+        <h3>
+          <i class="bi bi-plus-circle"></i>
+          Complementos y extras
+        </h3>
+      </div>
+
+      <p class="section-description">
+        Las cantidades de extras se aplican a cada unidad del producto.
+      </p>
+
+      <div class="extras-list">
+
+        @for (extra of producto.extras; track extra.id) {
+
+          <div class="extra-item">
+
+            <div class="extra-information">
+
+              <strong>{{ extra.nombre }}</strong>
+
+              @if (extra.descripcion) {
+                <p>{{ extra.descripcion }}</p>
+              }
+
+              <span class="extra-price">
+                +{{ extra.precio | currency:'MXN':'symbol':'1.2-2' }}
+              </span>
+
+              @if (extra.obligatorio) {
+                <span class="required-label">Obligatorio</span>
+              }
+
+              <small>
+                Máximo {{ extra.cantidad_maxima }} por producto
+              </small>
+
+            </div>
+
+            <div class="quantity-control">
+
+              <button
+                type="button"
+                [disabled]="cantidadExtra(extra.id) === 0"
+                [attr.aria-label]="'Disminuir ' + extra.nombre"
+                (click)="cambiarCantidadExtra(extra.id, -1)">
+                <i class="bi bi-dash-lg"></i>
+              </button>
+
+              <span>{{ cantidadExtra(extra.id) }}</span>
+
+              <button
+                type="button"
+                [disabled]="cantidadExtra(extra.id) >= extra.cantidad_maxima || !extra.activo"
+                [attr.aria-label]="'Aumentar ' + extra.nombre"
+                (click)="cambiarCantidadExtra(extra.id, 1)">
+                <i class="bi bi-plus-lg"></i>
+              </button>
+
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+    </section>
+
+  }
+
+  <!-- CANTIDAD -->
+
+  <section class="selector-section quantity-section">
+
+    <div>
+      <h3>
+        <i class="bi bi-box-seam"></i>
+        Cantidad
+      </h3>
+
+      <small>
+        Máximo disponible en esta selección:
+        {{ maximoProductos }}
+      </small>
+    </div>
+
+    <div class="quantity-control">
+
+      <button
+        type="button"
+        aria-label="Disminuir cantidad de productos"
+        [disabled]="cantidadSeleccionada() <= 1"
+        (click)="disminuirCantidad()">
+        <i class="bi bi-dash-lg"></i>
+      </button>
+
+      <span>{{ cantidadSeleccionada() }}</span>
+
+      <button
+        type="button"
+        aria-label="Aumentar cantidad de productos"
+        [disabled]="cantidadSeleccionada() >= maximoProductos"
+        (click)="aumentarCantidad()">
+        <i class="bi bi-plus-lg"></i>
+      </button>
+
+    </div>
+
+  </section>
+
+  <!-- RESUMEN DEL PRECIO -->
+
+  @if (resultadoPrecio().calculo; as calculo) {
+
+    <section class="price-summary">
+
+      <div class="price-row">
+        <span>Precio base</span>
+        <strong>
+          {{ calculo.precioBase | currency:'MXN':'symbol':'1.2-2' }}
+        </strong>
+      </div>
+
+      <div class="price-row">
+        <span>Extras por producto</span>
+        <strong>
+          {{ calculo.precioExtras | currency:'MXN':'symbol':'1.2-2' }}
+        </strong>
+      </div>
+
+      <div class="price-row">
+        <span>Precio unitario</span>
+        <strong>
+          {{ calculo.precioUnitario | currency:'MXN':'symbol':'1.2-2' }}
+        </strong>
+      </div>
+
+      <div class="price-row">
+        <span>Cantidad de productos</span>
+        <strong>{{ calculo.cantidad }}</strong>
+      </div>
+
+      <div class="price-total">
+        <span>Total de la selección</span>
+        <strong>
+          {{ calculo.total | currency:'MXN':'symbol':'1.2-2' }}
+        </strong>
+      </div>
+
+    </section>
+
+  }
+
+  <!-- VALIDACIONES -->
+
+  @if (resultadoPrecio().error) {
+
+    <div class="selection-error" role="alert">
+      <i class="bi bi-exclamation-triangle"></i>
+      <span>{{ resultadoPrecio().error }}</span>
+    </div>
+
+  }
+
+</mat-dialog-content>
+
+<!-- BOTONES -->
+
+<mat-dialog-actions class="selector-actions">
+
+  <button
+    type="button"
+    class="cancel-button"
+    (click)="cancelar()">
+    Cancelar
+  </button>
+
+  <button
+    type="button"
+    class="confirm-button"
+    [disabled]="!seleccionValida()"
+    (click)="confirmar()">
+    <i class="bi bi-check-lg"></i>
+    Confirmar selección
+  </button>
+
+</mat-dialog-actions>

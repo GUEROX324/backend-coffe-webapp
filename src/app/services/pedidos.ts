@@ -4,17 +4,31 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { EMPTY, Observable, expand, map, reduce, tap } from 'rxjs';
 import { environment } from '../environments/environment';
 import { Auth } from './auth';
+import { crearClavePersonalizacion } from './menu-personalizado';
 
 export type MetodoPago = 'efectivo' | 'terminal';
 export type EstadoPedido = 'pendiente' | 'preparacion' | 'listo' | 'entregado' | 'cancelado';
 export type EstadoPreparacion = 'pendiente' | 'preparacion' | 'lista';
 
-export interface DetallePedido {
-  productoId: number;
+export interface DetallePedidoExtra {
+  id?: number;
+  extraId: number;
   nombre: string;
   precioUnitario: number;
   cantidad: number;
+}
+
+export interface DetallePedido {
+  detalleId?: number;
+  productoId: number;
+  nombre: string;
+  varianteId?: number | null;
+  nombreVariante?: string;
+  precioBase?: number | null;
+  precioUnitario: number;
+  cantidad: number;
   subtotal: number;
+  extras?: DetallePedidoExtra[];
 }
 
 export interface Preparacion {
@@ -83,13 +97,41 @@ export interface RegistroEntrega {
 // ESTRUCTURAS RECIBIDAS DESDE DJANGO
 // =====================================================
 
+interface DetallePedidoExtraAPI {
+  id: number;
+  extra: number;
+  nombre_extra: string;
+  precio_unitario: number | string;
+  cantidad: number;
+}
+
 interface DetallePedidoAPI {
   id: number;
   producto: number;
   nombre_producto: string;
+  variante?: number | null;
+  nombre_variante?: string;
+  precio_base?: number | string | null;
   precio_unitario: number | string;
   cantidad: number;
   subtotal: number | string;
+  extras?: DetallePedidoExtraAPI[];
+}
+
+interface CrearDetallePedidoAPI {
+  producto: number;
+  variante: number | null;
+  cantidad: number;
+  extras: {
+    extra: number;
+    cantidad: number;
+  }[];
+}
+
+interface CrearPedidoAPI {
+  metodo_pago: MetodoPago;
+  efectivo_recibido?: number;
+  detalles: CrearDetallePedidoAPI[];
 }
 
 interface PedidoAPI {
@@ -236,41 +278,90 @@ export class Pedidos {
   // REGISTRAR PEDIDOS
   // =====================================================
 
-  registrarPedido(datos: NuevoPedido): Observable<Pedido> {
-    this.validarNuevoPedido(datos);
+registrarPedido(datos: NuevoPedido): Observable<Pedido> {
+  this.validarNuevoPedido(datos);
 
-    const detalles = new Map<number, number>();
+  const detalles = new Map<string, CrearDetallePedidoAPI>();
 
-    for (const producto of datos.productos) {
-      const cantidadActual = detalles.get(producto.productoId) ?? 0;
-      detalles.set(producto.productoId, cantidadActual + producto.cantidad);
+  for (const producto of datos.productos) {
+    const varianteId = producto.varianteId ?? null;
+
+    if (
+      varianteId !== null &&
+      (!Number.isInteger(varianteId) || varianteId <= 0)
+    ) {
+      throw new Error('El pedido contiene una variante inválida.');
     }
 
-    const contenido: {
-      metodo_pago: MetodoPago;
-      detalles: { producto: number; cantidad: number }[];
-      efectivo_recibido?: number;
-    } = {
-      metodo_pago: datos.metodoPago,
-      detalles: Array.from(detalles, ([producto, cantidad]) => ({
-        producto,
-        cantidad
+    const extras = (producto.extras ?? [])
+      .map(extra => ({
+        extraId: extra.extraId,
+        cantidad: extra.cantidad
       }))
-    };
+      .sort((a, b) => a.extraId - b.extraId);
 
-    if (datos.metodoPago === 'efectivo') {
-      contenido.efectivo_recibido = datos.efectivoRecibido!;
+    const extrasUtilizados = new Set<number>();
+
+    for (const extra of extras) {
+      if (
+        !Number.isInteger(extra.extraId) ||
+        extra.extraId <= 0 ||
+        !Number.isInteger(extra.cantidad) ||
+        extra.cantidad <= 0 ||
+        extra.cantidad > 32767
+      ) {
+        throw new Error('El pedido contiene extras inválidos.');
+      }
+
+      if (extrasUtilizados.has(extra.extraId)) {
+        throw new Error('No puedes repetir un mismo extra.');
+      }
+
+      extrasUtilizados.add(extra.extraId);
     }
 
-    return this.http.post<RespuestaPedido>(
-      `${this.urlApi}/pedidos/`,
-      contenido,
-      { headers: this.obtenerHeaders() }
-    ).pipe(
-      map(respuesta => this.convertirPedido(respuesta.pedido)),
-      tap(pedido => this.guardarPedidoEnSignal(pedido))
+    const clave = crearClavePersonalizacion(
+      producto.productoId,
+      varianteId,
+      extras
     );
+
+    const existente = detalles.get(clave);
+
+    if (existente) {
+      existente.cantidad += producto.cantidad;
+      continue;
+    }
+
+    detalles.set(clave, {
+      producto: producto.productoId,
+      variante: varianteId,
+      cantidad: producto.cantidad,
+      extras: extras.map(extra => ({
+        extra: extra.extraId,
+        cantidad: extra.cantidad
+      }))
+    });
   }
+
+  const contenido: CrearPedidoAPI = {
+    metodo_pago: datos.metodoPago,
+    detalles: Array.from(detalles.values())
+  };
+
+  if (datos.metodoPago === 'efectivo') {
+    contenido.efectivo_recibido = datos.efectivoRecibido!;
+  }
+
+  return this.http.post<RespuestaPedido>(
+    `${this.urlApi}/pedidos/`,
+    contenido,
+    { headers: this.obtenerHeaders() }
+  ).pipe(
+    map(respuesta => this.convertirPedido(respuesta.pedido)),
+    tap(pedido => this.guardarPedidoEnSignal(pedido))
+  );
+}
 
   // =====================================================
   // CONSULTAR COCINA
@@ -511,30 +602,52 @@ export class Pedidos {
   // =====================================================
 
   private convertirPedido(pedido: PedidoAPI): Pedido {
-    return {
-      id: pedido.id,
-      fecha: pedido.fecha,
-      cajeroId: pedido.cajero,
-      cajeroNombre: pedido.cajero_nombre,
-      productos: pedido.detalles.map(detalle => ({
-        productoId: detalle.producto,
-        nombre: detalle.nombre_producto,
-        precioUnitario: Number(detalle.precio_unitario),
-        cantidad: detalle.cantidad,
-        subtotal: Number(detalle.subtotal)
-      })),
-      preparaciones: [],
-      total: Number(pedido.total),
-      metodoPago: pedido.metodo_pago,
-      pagoConfirmado: pedido.pago_confirmado,
-      efectivoRecibido: pedido.efectivo_recibido === null
+  return {
+    id: pedido.id,
+    fecha: pedido.fecha,
+    cajeroId: pedido.cajero,
+    cajeroNombre: pedido.cajero_nombre,
+
+    productos: pedido.detalles.map(detalle => ({
+      detalleId: detalle.id,
+      productoId: detalle.producto,
+      nombre: detalle.nombre_producto,
+
+      varianteId: detalle.variante ?? null,
+      nombreVariante: detalle.nombre_variante ?? '',
+
+      precioBase: detalle.precio_base == null
         ? null
-        : Number(pedido.efectivo_recibido),
-      cambio: Number(pedido.cambio),
-      estado: pedido.estado,
-      entrega: null
-    };
-  }
+        : Number(detalle.precio_base),
+
+      precioUnitario: Number(detalle.precio_unitario),
+      cantidad: detalle.cantidad,
+      subtotal: Number(detalle.subtotal),
+
+      extras: (detalle.extras ?? []).map(extra => ({
+        id: extra.id,
+        extraId: extra.extra,
+        nombre: extra.nombre_extra,
+        precioUnitario: Number(extra.precio_unitario),
+        cantidad: extra.cantidad
+      }))
+    })),
+
+    preparaciones: [],
+
+    total: Number(pedido.total),
+    metodoPago: pedido.metodo_pago,
+    pagoConfirmado: pedido.pago_confirmado,
+
+    efectivoRecibido: pedido.efectivo_recibido === null
+      ? null
+      : Number(pedido.efectivo_recibido),
+
+    cambio: Number(pedido.cambio),
+    estado: pedido.estado,
+    entrega: null
+  };
+}
 
   private convertirPedidoCocina(pedido: PedidoCocinaAPI): PedidoCocina {
     return {
@@ -609,45 +722,65 @@ export class Pedidos {
   // VALIDACIONES
   // =====================================================
 
-  private validarNuevoPedido(datos: NuevoPedido): void {
-    if (!datos.productos.length) {
-      throw new Error('Agrega al menos un producto al pedido.');
+private validarNuevoPedido(datos: NuevoPedido): void {
+  if (!datos.productos.length) {
+    throw new Error('Agrega al menos un producto al pedido.');
+  }
+
+  if (
+    datos.metodoPago !== 'efectivo' &&
+    datos.metodoPago !== 'terminal'
+  ) {
+    throw new Error('Selecciona un método de pago válido.');
+  }
+
+  let totalUnidades = 0;
+
+  for (const producto of datos.productos) {
+    if (
+      !Number.isInteger(producto.productoId) ||
+      producto.productoId <= 0 ||
+      !Number.isInteger(producto.cantidad) ||
+      producto.cantidad <= 0
+    ) {
+      throw new Error(
+        'El pedido contiene productos o cantidades inválidas.'
+      );
     }
 
-    if (datos.metodoPago !== 'efectivo' && datos.metodoPago !== 'terminal') {
-      throw new Error('Selecciona un método de pago válido.');
-    }
+    totalUnidades += producto.cantidad;
+  }
 
-    let totalUnidades = 0;
+  if (totalUnidades > 30) {
+    throw new Error(
+      'No puedes registrar más de 30 unidades por pedido.'
+    );
+  }
 
-    for (const producto of datos.productos) {
-      if (
-        !Number.isInteger(producto.productoId) ||
-        producto.productoId <= 0 ||
-        !Number.isInteger(producto.cantidad) ||
-        producto.cantidad <= 0
-      ) {
-        throw new Error('El pedido contiene productos o cantidades inválidas.');
-      }
+  if (datos.metodoPago === 'efectivo') {
+    const recibido = datos.efectivoRecibido;
 
-      totalUnidades += producto.cantidad;
-    }
-
-    if (totalUnidades > 30) {
-      throw new Error('No puedes registrar más de 30 unidades por pedido.');
-    }
-
-    if (datos.metodoPago === 'efectivo') {
-      if (
-        datos.efectivoRecibido === null ||
-        !Number.isFinite(datos.efectivoRecibido) ||
-        datos.efectivoRecibido < 0 ||
-        Math.abs(datos.efectivoRecibido * 100 - Math.round(datos.efectivoRecibido * 100)) > 0.000001
-      ) {
-        throw new Error('Ingresa un importe válido de efectivo con máximo dos decimales.');
-      }
+    if (
+      recibido === null ||
+      !Number.isFinite(recibido) ||
+      recibido < 0 ||
+      Math.abs(recibido * 100 - Math.round(recibido * 100)) > 0.000001
+    ) {
+      throw new Error(
+        'Ingresa un importe válido de efectivo con máximo dos decimales.'
+      );
     }
   }
+
+  if (
+    datos.metodoPago === 'terminal' &&
+    datos.efectivoRecibido !== null
+  ) {
+    throw new Error(
+      'No debes registrar efectivo en un pago con terminal.'
+    );
+  }
+}
 
   // =====================================================
   // AUTORIZACIÓN Y PAGINACIÓN

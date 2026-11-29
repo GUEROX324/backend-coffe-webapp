@@ -1,21 +1,23 @@
-
 import { CurrencyPipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { defer, finalize, map, switchMap } from 'rxjs';
 import { Auth } from '../../../services/auth';
 import { Catalogo, Producto } from '../../../services/catalogo';
 import { MetodoPago, Pedido, Pedidos } from '../../../services/pedidos';
 import { Caja } from '../../../services/caja';
+import { DatosSelectorProductoPos, SelectorProductoPos } from '../../../modals/selector-producto-pos/selector-producto-pos';
+import { environment } from "../../../environments/environment";
+import { PersonalizacionSeleccionada, ProductoPersonalizable, RespuestaMenuPersonalizadoAPI, calcularPrecioPersonalizado, normalizarProductoMenu, crearClavePersonalizacion } from '../../../services/menu-personalizado';
 
-interface ItemCarrito {
-  productoId: number;
-  cantidad: number;
+interface ItemCarrito extends PersonalizacionSeleccionada {
+  clave: string;
 }
 
 @Component({
-  imports: [CurrencyPipe, FormsModule],
+  imports: [CurrencyPipe, FormsModule, MatDialogModule],
   selector: 'app-pos',
   styleUrl: './pos.scss',
   templateUrl: './pos.html',
@@ -86,34 +88,109 @@ export class Pos implements OnInit {
 
   readonly detalleCarrito = computed(() =>
     this.carrito().map(item => {
-      const producto = this.catalogo.obtenerProducto(item.productoId);
+      const producto = this.obtenerProductoPersonalizable(item.productoId);
 
-      const disponible = this.catalogo.productosDisponibles()
-        .some(actual => actual.id === item.productoId);
+      const productoCatalogo = this.catalogo.obtenerProducto(
+        item.productoId
+      );
 
-      const precio = producto?.precio ?? 0;
+      const variante = producto?.variantes.find(
+        actual => actual.id === item.varianteId
+      );
+
+      const extras = item.extras.map(seleccion => {
+        const extra = producto?.extras.find(
+          actual => actual.id === seleccion.extraId
+        );
+
+        return {
+          id: seleccion.extraId,
+          nombre: extra?.nombre ?? `Extra #${seleccion.extraId}`,
+          cantidad: seleccion.cantidad,
+          precio: extra?.precio ?? 0
+        };
+      });
+
+      let disponible = false;
+      let precioBase = 0;
+      let precioExtras = 0;
+      let precio = 0;
+      let subtotal = 0;
+      let motivo = '';
+
+      try {
+        const disponibleCatalogo = this.catalogo.productosDisponibles()
+          .some(actual => actual.id === item.productoId);
+
+        if (!producto || !disponibleCatalogo) {
+          throw new Error('El producto ya no está disponible.');
+        }
+
+        const calculo = calcularPrecioPersonalizado(
+          producto,
+          item.varianteId,
+          item.extras,
+          item.cantidad
+        );
+
+        const esBasico = item.varianteId === null &&
+          item.extras.length === 0;
+
+        if (esBasico && productoCatalogo?.precio !== calculo.precioBase) {
+          throw new Error('El precio cambió. Actualiza el catálogo.');
+        }
+
+        precioBase = calculo.precioBase;
+        precioExtras = calculo.precioExtras;
+        precio = calculo.precioUnitario;
+        subtotal = calculo.total;
+        disponible = true;
+
+      } catch (error) {
+        motivo = error instanceof Error
+          ? error.message
+          : 'La configuración ya no está disponible.';
+      }
 
       return {
+        clave: item.clave,
         productoId: item.productoId,
-        nombre: producto?.nombre ?? 'Producto no encontrado',
+        varianteId: item.varianteId,
+        nombre: producto?.nombre ??
+          productoCatalogo?.nombre ??
+          'Producto no encontrado',
+        nombreVariante: variante?.nombre ??
+          (item.varianteId !== null ? 'Tamaño no disponible' : ''),
+        extras,
+        precioBase,
+        precioExtras,
         precio,
         cantidad: item.cantidad,
-        subtotal: Math.round(precio * item.cantidad * 100) / 100,
-        disponible
+        subtotal,
+        disponible,
+        motivo
       };
     })
   );
 
+  // =====================================================
+  // TOTALES DE LA VENTA
+  // =====================================================
+
   readonly totalUnidades = computed(() =>
-    this.detalleCarrito()
-      .filter(item => item.disponible)
-      .reduce((total, item) => total + item.cantidad, 0)
+    this.carrito().reduce(
+      (total, item) => total + item.cantidad,
+      0
+    )
   );
 
   readonly subtotal = computed(() => {
     const centavos = this.detalleCarrito()
       .filter(item => item.disponible)
-      .reduce((total, item) => total + Math.round(item.subtotal * 100), 0);
+      .reduce(
+        (total, item) => total + Math.round(item.subtotal * 100),
+        0
+      );
 
     return centavos / 100;
   });
@@ -124,15 +201,37 @@ export class Pos implements OnInit {
     this.detalleCarrito().some(item => !item.disponible)
   );
 
-  readonly puedeContinuar = computed(() =>
-    this.totalUnidades() > 0 &&
-    this.totalUnidades() <= 30 &&
-    !this.hayProductosNoDisponibles() &&
-    this.total() > 0 &&
-    !this.cargandoCatalogo() &&
-    !this.procesando()
+  // =====================================================
+  // CONTROL DE PERSONALIZACIONES
+  // =====================================================
+
+  readonly hayPersonalizaciones = computed(() =>
+    this.carrito().some(item =>
+      item.varianteId !== null ||
+      item.extras.length > 0
+    )
   );
 
+  readonly carritoBloqueado = computed(() =>
+    this.procesando() ||
+    this.selectorAbierto() ||
+    this.modalCobroAbierto()
+  );
+
+  // =====================================================
+  // VALIDAR CONTINUACIÓN AL COBRO
+  // =====================================================
+
+readonly puedeContinuar = computed(() =>
+  this.totalUnidades() > 0 &&
+  this.totalUnidades() <= 30 &&
+  !this.hayProductosNoDisponibles() &&
+  this.total() > 0 &&
+  !this.cargandoCatalogo() &&
+  !this.procesando() &&
+  this.menuPersonalizadoListo() &&
+  !this.selectorAbierto()
+);
   // =====================================================
   // VALIDACIÓN DEL PAGO
   // =====================================================
@@ -173,20 +272,20 @@ export class Pos implements OnInit {
   // CARGA INICIAL
   // =====================================================
 
-    ngOnInit(): void {
-      this.cargarCatalogo();
+  ngOnInit(): void {
+    this.cargarCatalogo();
 
-      this.cajaService.cargarTurnoActivo().subscribe({
-        error: error => {
-          this.error.set(
-            this.obtenerMensajeError(
-              error,
-              'No fue posible consultar el turno de caja.'
-            )
-          );
-        }
-      });
-    }
+    this.cajaService.cargarTurnoActivo().subscribe({
+      error: error => {
+        this.error.set(
+          this.obtenerMensajeError(
+            error,
+            'No fue posible consultar el turno de caja.'
+          )
+        );
+      }
+    });
+  }
 
   cargarCatalogo(): void {
     if (this.cargandoCatalogo()) {
@@ -194,28 +293,61 @@ export class Pos implements OnInit {
     }
 
     this.cargandoCatalogo.set(true);
+    this.menuPersonalizadoListo.set(false);
+    this.productosPersonalizados.set([]);
     this.error.set('');
 
-    this.catalogo.cargarCategorias().subscribe({
-      next: () => {
-        this.catalogo.cargarProductos().pipe(
-          finalize(() => this.cargandoCatalogo.set(false))
-        ).subscribe({
-          error: error => {
-            this.error.set(this.obtenerMensajeError(
-              error,
-              'No fue posible cargar los productos.'
-            ));
-          }
-        });
+    defer(() => this.catalogo.cargarCategorias()).pipe(
+
+      switchMap(() =>
+        this.catalogo.cargarProductos()
+      ),
+
+      switchMap(() =>
+        this.http.get<RespuestaMenuPersonalizadoAPI>(
+          `${environment.url_api}/menu/`
+        )
+      ),
+
+      map(respuesta => {
+        if (
+          !respuesta ||
+          !Array.isArray(respuesta.productos) ||
+          !Array.isArray(respuesta.categorias)
+        ) {
+          throw new Error('El catálogo personalizado no tiene un formato válido.');
+        }
+
+        if (respuesta.productos.some(producto =>
+          !Array.isArray(producto.variantes) ||
+          !Array.isArray(producto.extras)
+        )) {
+          throw new Error('El catálogo no contiene la información de personalización.');
+        }
+
+        return respuesta.productos.map(normalizarProductoMenu);
+      }),
+
+      finalize(() => this.cargandoCatalogo.set(false))
+
+    ).subscribe({
+
+      next: productos => {
+        this.productosPersonalizados.set(productos);
+        this.menuPersonalizadoListo.set(true);
       },
+
       error: error => {
-        this.cargandoCatalogo.set(false);
-        this.error.set(this.obtenerMensajeError(
-          error,
-          'No fue posible cargar las categorías.'
-        ));
+        this.menuPersonalizadoListo.set(false);
+
+        this.error.set(
+          this.obtenerMensajeError(
+            error,
+            'No fue posible cargar el catálogo personalizado.'
+          )
+        );
       }
+
     });
   }
 
@@ -258,76 +390,300 @@ export class Pos implements OnInit {
     return 'bi bi-cup-hot';
   }
 
+
   // =====================================================
-  // AGREGAR PRODUCTOS AL CARRITO
+  // PERSONALIZACIÓN DE PRODUCTOS
   // =====================================================
 
-  agregarProducto(producto: Producto): void {
-    if (this.procesando()) {
-      return;
-    }
-
-    const disponible = this.catalogo.productosDisponibles()
-      .some(item => item.id === producto.id);
-
-    if (!disponible) {
-      this.mensaje.set('Este producto ya no está disponible.');
-      return;
-    }
-
-    if (this.totalUnidades() >= 30) {
-      this.mensaje.set('No puedes registrar más de 30 unidades por pedido.');
-      return;
-    }
-
-    this.carritoData.update(carrito => {
-      const existente = carrito.find(item => item.productoId === producto.id);
-
-      if (existente) {
-        return carrito.map(item =>
-          item.productoId === producto.id
-            ? { ...item, cantidad: item.cantidad + 1 }
-            : item
-        );
-      }
-
-      return [...carrito, { productoId: producto.id, cantidad: 1 }];
-    });
-
-    this.mensaje.set(`${producto.nombre} agregado a la venta.`);
-  }
-
-  aumentarCantidad(productoId: number): void {
-    if (this.procesando() || this.totalUnidades() >= 30) {
-      return;
-    }
-
-    const disponible = this.catalogo.productosDisponibles()
-      .some(producto => producto.id === productoId);
-
-    if (!disponible) {
-      this.mensaje.set('Este producto ya no está disponible.');
-      return;
-    }
-
-    this.carritoData.update(carrito =>
-      carrito.map(item =>
-        item.productoId === productoId
-          ? { ...item, cantidad: item.cantidad + 1 }
-          : item
-      )
+  obtenerProductoPersonalizable(id: number): ProductoPersonalizable | undefined {
+    return this.productosPersonalizados().find(
+      producto => producto.id === id
     );
   }
 
-  disminuirCantidad(productoId: number): void {
-    if (this.procesando()) {
+  tienePersonalizacion(id: number): boolean {
+    const producto = this.obtenerProductoPersonalizable(id);
+
+    return !!producto && (
+      producto.variantes.length > 0 ||
+      producto.extras.length > 0
+    );
+  }
+
+  precioDesde(producto: Producto): number {
+    const personalizado = this.obtenerProductoPersonalizable(producto.id);
+
+    if (!personalizado || personalizado.variantes.length === 0) {
+      return producto.precio;
+    }
+
+    return Math.min(
+      ...personalizado.variantes.map(variante => variante.precio)
+    );
+  }
+
+  abrirSelectorProducto(producto: Producto): void {
+    if (
+      this.carritoBloqueado() ||
+      this.cargandoCatalogo()
+    ) {
+      return;
+    }
+
+    if (!this.menuPersonalizadoListo()) {
+      this.mensaje.set(
+        'El catálogo personalizado todavía no está disponible.'
+      );
+      return;
+    }
+
+    const disponible = this.catalogo.productosDisponibles().some(
+      item => item.id === producto.id
+    );
+
+    const personalizado = this.obtenerProductoPersonalizable(
+      producto.id
+    );
+
+    if (!disponible || !personalizado || !personalizado.disponible) {
+      this.mensaje.set('Este producto no está disponible.');
+      return;
+    }
+
+    const unidadesDisponibles = 30 - this.totalUnidades();
+
+    if (unidadesDisponibles <= 0) {
+      this.mensaje.set(
+        'No puedes registrar más de 30 unidades por pedido.'
+      );
+      return;
+    }
+
+    // Los productos básicos se agregan directamente.
+
+    if (!this.tienePersonalizacion(producto.id)) {
+      if (producto.precio !== personalizado.precio) {
+        this.mensaje.set(
+          'El precio del producto cambió. Actualiza el catálogo.'
+        );
+        return;
+      }
+
+      this.agregarProducto(producto);
+      return;
+    }
+
+    // Los productos personalizados abren el selector.
+
+    this.selectorAbierto.set(true);
+    this.mensaje.set('');
+
+    const datos: DatosSelectorProductoPos = {
+      producto: personalizado,
+      maximo: unidadesDisponibles
+    };
+
+    const referencia = this.dialog.open<
+      SelectorProductoPos,
+      DatosSelectorProductoPos,
+      PersonalizacionSeleccionada
+    >(SelectorProductoPos, {
+      width: '600px',
+      maxWidth: 'calc(100vw - 24px)',
+      maxHeight: '92dvh',
+      ariaLabel: `Personalizar ${producto.nombre}`,
+      data: datos
+    });
+
+    referencia.afterClosed().subscribe(seleccion => {
+      this.selectorAbierto.set(false);
+
+      if (!seleccion) {
+        return;
+      }
+
+      this.agregarSeleccion(seleccion);
+    });
+  }
+
+  // =====================================================
+  // AGREGAR PRODUCTOS BÁSICOS
+  // =====================================================
+
+  agregarProducto(producto: Producto): void {
+    this.agregarSeleccion({
+      productoId: producto.id,
+      varianteId: null,
+      extras: [],
+      cantidad: 1
+    });
+  }
+
+  // =====================================================
+  // AGREGAR CONFIGURACIÓN AL CARRITO
+  // =====================================================
+
+  private agregarSeleccion(
+    seleccion: PersonalizacionSeleccionada
+  ): void {
+    if (
+      this.carritoBloqueado() ||
+      this.cargandoCatalogo() ||
+      !this.menuPersonalizadoListo()
+    ) {
+      return;
+    }
+
+    try {
+      if (
+        !Number.isInteger(seleccion.cantidad) ||
+        seleccion.cantidad < 1
+      ) {
+        throw new Error('La cantidad seleccionada no es válida.');
+      }
+
+      if (this.totalUnidades() + seleccion.cantidad > 30) {
+        throw new Error(
+          'No puedes registrar más de 30 unidades por pedido.'
+        );
+      }
+
+      const producto = this.obtenerProductoPersonalizable(
+        seleccion.productoId
+      );
+
+      const productoCatalogo = this.catalogo.obtenerProducto(
+        seleccion.productoId
+      );
+
+      const disponible = this.catalogo.productosDisponibles().some(
+        actual => actual.id === seleccion.productoId
+      );
+
+      if (!producto || !disponible) {
+        throw new Error('Este producto ya no está disponible.');
+      }
+
+      const calculo = calcularPrecioPersonalizado(
+        producto,
+        seleccion.varianteId,
+        seleccion.extras,
+        seleccion.cantidad
+      );
+
+      const esBasico = seleccion.varianteId === null &&
+        seleccion.extras.length === 0;
+
+      if (esBasico && productoCatalogo?.precio !== calculo.precioBase) {
+        throw new Error(
+          'El precio del producto cambió. Actualiza el catálogo.'
+        );
+      }
+
+      const extrasOrdenados = seleccion.extras
+        .map(extra => ({ ...extra }))
+        .sort((a, b) => a.extraId - b.extraId);
+
+      const clave = crearClavePersonalizacion(
+        seleccion.productoId,
+        seleccion.varianteId,
+        extrasOrdenados
+      );
+
+      this.carritoData.update(carrito => {
+        const existente = carrito.find(
+          item => item.clave === clave
+        );
+
+        // Agrupar únicamente configuraciones idénticas.
+
+        if (existente) {
+          return carrito.map(item =>
+            item.clave === clave
+              ? {
+                ...item,
+                cantidad: item.cantidad + seleccion.cantidad
+              }
+              : item
+          );
+        }
+
+        // Crear una línea independiente para cada configuración.
+
+        return [
+          ...carrito,
+          {
+            clave,
+            productoId: seleccion.productoId,
+            varianteId: seleccion.varianteId,
+            extras: extrasOrdenados,
+            cantidad: seleccion.cantidad
+          }
+        ];
+      });
+
+      const variante = producto.variantes.find(
+        item => item.id === seleccion.varianteId
+      );
+
+      const nombre = variante
+        ? `${producto.nombre} - ${variante.nombre}`
+        : producto.nombre;
+
+      this.error.set('');
+      this.mensaje.set(`${nombre} agregado a la venta.`);
+
+    } catch (error) {
+      this.error.set(
+        this.obtenerMensajeError(
+          error,
+          'No fue posible agregar el producto a la venta.'
+        )
+      );
+    }
+  }
+
+  // =====================================================
+  // AUMENTAR CANTIDAD
+  // =====================================================
+
+  aumentarCantidad(clave: string): void {
+    if (
+      this.carritoBloqueado() ||
+      this.totalUnidades() >= 30
+    ) {
+      return;
+    }
+
+    const item = this.carrito().find(
+      actual => actual.clave === clave
+    );
+
+    if (!item) {
+      return;
+    }
+
+    this.agregarSeleccion({
+      productoId: item.productoId,
+      varianteId: item.varianteId,
+      extras: item.extras,
+      cantidad: 1
+    });
+  }
+
+  // =====================================================
+  // DISMINUIR CANTIDAD
+  // =====================================================
+
+  disminuirCantidad(clave: string): void {
+    if (this.carritoBloqueado()) {
       return;
     }
 
     this.carritoData.update(carrito =>
       carrito
         .map(item =>
-          item.productoId === productoId
+          item.clave === clave
             ? { ...item, cantidad: item.cantidad - 1 }
             : item
         )
@@ -335,25 +691,32 @@ export class Pos implements OnInit {
     );
   }
 
-  quitarProducto(productoId: number): void {
-    if (this.procesando()) {
+  // =====================================================
+  // QUITAR CONFIGURACIÓN
+  // =====================================================
+
+  quitarProducto(clave: string): void {
+    if (this.carritoBloqueado()) {
       return;
     }
 
     this.carritoData.update(carrito =>
-      carrito.filter(item => item.productoId !== productoId)
+      carrito.filter(item => item.clave !== clave)
     );
   }
 
+  // =====================================================
+  // VACIAR CARRITO
+  // =====================================================
+
   vaciarCarrito(): void {
-    if (this.procesando()) {
+    if (this.carritoBloqueado()) {
       return;
     }
 
     this.carritoData.set([]);
     this.mensaje.set('Se vació la venta actual.');
   }
-
   // =====================================================
   // VENTANA DE COBRO
   // =====================================================
@@ -414,92 +777,208 @@ export class Pos implements OnInit {
   // CONFIRMAR COBRO Y REGISTRAR PEDIDO
   // =====================================================
 
-  confirmarCobro(): void {
-    if (this.procesando()) {
-      return;
-    }
-
-    this.errorCobro.set('');
-
-    const usuario = this.auth.usuario();
-    const turno = this.cajaService.turnoActivo();
-
-    if (!usuario) {
-      this.errorCobro.set('Tu sesión no está disponible. Inicia sesión nuevamente.');
-      return;
-    }
-
-    if (!turno) {
-      this.errorCobro.set('Debes abrir tu caja antes de registrar una venta.');
-      return;
-    }
-
-    if (turno.colaboradorId !== usuario.id) {
-      this.errorCobro.set('La caja activa pertenece a otro colaborador.');
-      return;
-    }
-
-    if (!this.pagoValido()) {
-      this.errorCobro.set('Verifica el método de pago y el importe recibido.');
-      return;
-    }
-
-    if (this.totalUnidades() > 30) {
-      this.errorCobro.set('No puedes registrar más de 30 unidades por pedido.');
-      return;
-    }
-
-    const productos = this.detalleCarrito().map(item => ({
-      productoId: item.productoId,
-      nombre: item.nombre,
-      precioUnitario: item.precio,
-      cantidad: item.cantidad,
-      subtotal: item.subtotal
-    }));
-
-    this.procesando.set(true);
-
-    try {
-      this.pedidosService.registrarPedido({
-        cajeroId: usuario.id,
-        cajeroNombre: usuario.nombre,
-        productos,
-        metodoPago: this.metodoPago(),
-        efectivoRecibido: this.metodoPago() === 'efectivo'
-          ? Number(this.efectivoRecibido())
-          : null
-      }).pipe(
-        finalize(() => this.procesando.set(false))
-      ).subscribe({
-        next: pedido => {
-          // Django registra el pedido y su venta de caja.
-          // No llamar nuevamente a cajaService.registrarPedido().
-
-          this.ultimoPedido.set(pedido);
-          this.carritoData.set([]);
-          this.modalCobroAbierto.set(false);
-          this.errorCobro.set('');
-
-          this.mensaje.set(
-            `Pedido #${pedido.id} registrado correctamente por ${pedido.total.toFixed(2)} MXN.`
-          );
-        },
-        error: error => {
-          this.errorCobro.set(this.obtenerMensajeError(
-            error,
-            'No fue posible registrar el pedido.'
-          ));
-        }
-      });
-    } catch (error) {
-      this.procesando.set(false);
-      this.errorCobro.set(this.obtenerMensajeError(
-        error,
-        'No fue posible registrar el pedido.'
-      ));
-    }
+confirmarCobro(): void {
+  if (this.procesando() || !this.modalCobroAbierto()) {
+    return;
   }
 
+  this.errorCobro.set('');
+
+  const usuario = this.auth.usuario();
+  const turno = this.cajaService.turnoActivo();
+
+  // =====================================================
+  // VALIDAR SESIÓN
+  // =====================================================
+
+  if (!usuario) {
+    this.errorCobro.set(
+      'Tu sesión no está disponible. Inicia sesión nuevamente.'
+    );
+    return;
+  }
+
+  // =====================================================
+  // VALIDAR CAJA
+  // =====================================================
+
+  if (!turno) {
+    this.errorCobro.set(
+      'Debes abrir tu caja antes de registrar una venta.'
+    );
+    return;
+  }
+
+  if (turno.colaboradorId !== usuario.id) {
+    this.errorCobro.set(
+      'La caja activa pertenece a otro colaborador.'
+    );
+    return;
+  }
+
+  // =====================================================
+  // VALIDAR CARRITO
+  // =====================================================
+
+  if (!this.puedeContinuar()) {
+    this.errorCobro.set(
+      'Revisa los productos y sus configuraciones antes de continuar.'
+    );
+    return;
+  }
+
+  if (this.totalUnidades() > 30) {
+    this.errorCobro.set(
+      'No puedes registrar más de 30 unidades por pedido.'
+    );
+    return;
+  }
+
+  // =====================================================
+  // VALIDAR MÉTODO DE PAGO
+  // =====================================================
+
+  if (!this.pagoValido()) {
+    this.errorCobro.set(
+      'Verifica el método de pago y el importe recibido.'
+    );
+    return;
+  }
+
+  // =====================================================
+  // PREPARAR PRODUCTOS Y PERSONALIZACIONES
+  // =====================================================
+
+  const productos = this.detalleCarrito().map(item => ({
+    productoId: item.productoId,
+    nombre: item.nombre,
+
+    varianteId: item.varianteId,
+    nombreVariante: item.nombreVariante,
+
+    precioBase: item.precioBase,
+    precioUnitario: item.precio,
+
+    cantidad: item.cantidad,
+    subtotal: item.subtotal,
+
+    extras: item.extras.map(extra => ({
+      extraId: extra.id,
+      nombre: extra.nombre,
+      precioUnitario: extra.precio,
+      cantidad: extra.cantidad
+    }))
+  }));
+
+  const totalEstimado = this.total();
+  const metodo = this.metodoPago();
+
+  const efectivo = metodo === 'efectivo'
+    ? Number(this.efectivoRecibido())
+    : null;
+
+  this.procesando.set(true);
+
+  // =====================================================
+  // REGISTRAR PEDIDO EN DJANGO
+  // =====================================================
+
+  try {
+    this.pedidosService.registrarPedido({
+      cajeroId: usuario.id,
+      cajeroNombre: usuario.nombre,
+      productos,
+      metodoPago: metodo,
+      efectivoRecibido: efectivo
+    }).pipe(
+      finalize(() => this.procesando.set(false))
+    ).subscribe({
+
+      next: pedido => {
+
+        // Utilizar exclusivamente los datos definitivos de Django.
+
+        this.ultimoPedido.set(pedido);
+        this.carritoData.set([]);
+        this.modalCobroAbierto.set(false);
+
+        this.efectivoRecibido.set('');
+        this.terminalConfirmada.set(false);
+
+        this.errorCobro.set('');
+        this.error.set('');
+
+        const totalDiferente =
+          Math.round(totalEstimado * 100) !==
+          Math.round(pedido.total * 100);
+
+        if (totalDiferente) {
+          this.mensaje.set(
+            `Pedido #${pedido.id} registrado por ` +
+            `${pedido.total.toFixed(2)} MXN.`
+          );
+
+          this.error.set(
+            'El importe definitivo cambió respecto al estimado. ' +
+            'Verifica el pago y realiza la conciliación correspondiente. ' +
+            'No registres nuevamente el pedido.'
+          );
+
+          return;
+        }
+
+        if (pedido.metodoPago === 'efectivo') {
+          this.mensaje.set(
+            `Pedido #${pedido.id} registrado correctamente. ` +
+            `Total: $${pedido.total.toFixed(2)} MXN. ` +
+            `Cambio: $${pedido.cambio.toFixed(2)} MXN.`
+          );
+        } else {
+          this.mensaje.set(
+            `Pedido #${pedido.id} registrado correctamente. ` +
+            `Total: $${pedido.total.toFixed(2)} MXN.`
+          );
+        }
+      },
+
+      error: error => {
+
+        // Conservar el carrito cuando la solicitud falle.
+
+        if (
+          error instanceof HttpErrorResponse &&
+          (error.status === 0 || error.status >= 500)
+        ) {
+          this.errorCobro.set(
+            'No fue posible confirmar el resultado de la operación. ' +
+            'Consulta el historial antes de reintentar para evitar ' +
+            'registrar una venta duplicada.'
+          );
+
+          return;
+        }
+
+        this.errorCobro.set(
+          this.obtenerMensajeError(
+            error,
+            'No fue posible registrar el pedido.'
+          )
+        );
+      }
+
+    });
+
+  } catch (error) {
+    this.procesando.set(false);
+
+    this.errorCobro.set(
+      this.obtenerMensajeError(
+        error,
+        'No fue posible registrar el pedido.'
+      )
+    );
+  }
+}
   // =====================================================
   // MENSAJES DE ERROR
   // =====================================================
@@ -545,4 +1024,14 @@ export class Pos implements OnInit {
 
     return error instanceof Error ? error.message : predeterminado;
   }
+
+  private readonly http = inject(HttpClient);
+  private readonly dialog = inject(MatDialog);
+
+  private readonly productosPersonalizados = signal<ProductoPersonalizable[]>([]);
+
+  readonly menuPersonalizadoListo = signal(false);
+  readonly selectorAbierto = signal(false);
+
+
 }

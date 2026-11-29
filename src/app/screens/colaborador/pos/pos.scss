@@ -922,3 +922,231 @@
     width: 100%;
   }
 }
+
+
+// =====================================================
+// PERSONALIZACIONES DEL CARRITO
+// =====================================================
+
+.cart-product-information {
+  flex: 1;
+  min-width: 0;
+
+  > strong {
+    display: block;
+    margin-bottom: 5px;
+  }
+}
+
+.cart-variant {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--coffee-primary);
+
+  i {
+    font-size: 13px;
+  }
+}
+
+// =====================================================
+// EXTRAS SELECCIONADOS
+// =====================================================
+
+.cart-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  margin: 8px 0;
+  border: 1px solid var(--coffee-border);
+  border-radius: 8px;
+  background: var(--coffee-surface-secondary);
+}
+
+.cart-extra {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+
+  > span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--coffee-text);
+  }
+
+  > small {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--coffee-primary);
+  }
+}
+
+.extras-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--coffee-text-secondary);
+}
+
+.cart-product-information .item-price {
+  display: block;
+  margin-top: 7px;
+}
+
+// =====================================================
+// AVISO TEMPORAL DE COBRO PERSONALIZADO
+// =====================================================
+
+.personalization-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  margin: 12px 0;
+  border: 1px solid rgba(217, 151, 56, .35);
+  border-radius: 9px;
+  background: rgba(217, 151, 56, .08);
+  color: var(--coffee-text);
+
+  > i {
+    margin-top: 2px;
+    color: #d99738;
+    font-size: 16px;
+  }
+
+  strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+  }
+
+  p {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--coffee-text-secondary);
+  }
+}
+
+// =====================================================
+// RESPONSIVE
+// =====================================================
+
+@media (max-width: 576px) {
+
+  .cart-extras {
+    padding: 8px;
+  }
+
+  .cart-extra {
+    font-size: 11px;
+  }
+
+  .personalization-warning {
+    padding: 10px;
+  }
+}
+
+// =====================================================
+// PERSONALIZACIONES EN EL RESUMEN DE COBRO
+// =====================================================
+
+.payment-item {
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.payment-product-detail {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+
+  > strong {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    color: var(--coffee-text);
+  }
+}
+
+.payment-variant {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--coffee-primary);
+}
+
+.payment-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px;
+  margin: 4px 0;
+  border: 1px solid var(--coffee-border);
+  border-radius: 8px;
+  background: var(--coffee-surface-secondary);
+
+  > span {
+    font-size: 11px;
+    color: var(--coffee-text);
+    overflow-wrap: anywhere;
+  }
+
+  > small {
+    font-size: 10px;
+    color: var(--coffee-text-secondary);
+  }
+}
+
+.payment-unit-price {
+  font-size: 11px;
+  color: var(--coffee-text-secondary);
+}
+
+.payment-item-subtotal {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--coffee-text);
+}
+
+// =====================================================
+// CONFIRMACIÓN DEL PEDIDO
+// =====================================================
+
+.order-confirmation {
+  p {
+    margin: 5px 0;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 576px) {
+  .payment-item {
+    gap: 8px;
+  }
+
+  .payment-product-detail > strong {
+    font-size: 12px;
+  }
+
+  .payment-item-subtotal {
+    font-size: 12px;
+  }
+
+  .payment-extras {
+    padding: 7px;
+  }
+}
