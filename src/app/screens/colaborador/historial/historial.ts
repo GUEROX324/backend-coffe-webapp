@@ -3,8 +3,8 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { forkJoin, finalize } from 'rxjs';
 import { EstadoPedido, EstadoPreparacion, MetodoPago, Pedido, Pedidos } from '../../../services/pedidos';
+import { forkJoin, finalize, catchError, of } from 'rxjs';
 
 @Component({
   imports: [CurrencyPipe, DatePipe, FormsModule],
@@ -188,7 +188,18 @@ export class Historial implements OnInit {
 
     forkJoin({
       pedidos: this.pedidosService.cargarPedidos(),
-      entregas: this.pedidosService.cargarEntregas()
+
+      entregas: this.pedidosService.cargarEntregas().pipe(
+        catchError(error => {
+          console.error('Error al cargar entregas:', error);
+
+          this.error.set(
+            'Los pedidos pueden consultarse, pero no fue posible actualizar las entregas.'
+          );
+
+          return of(null);
+        })
+      )
     }).pipe(
       finalize(() => this.cargando.set(false))
     ).subscribe({
@@ -196,6 +207,8 @@ export class Historial implements OnInit {
         this.datosCargados.set(true);
       },
       error: error => {
+        console.error('Error al cargar pedidos:', error);
+
         this.error.set(
           this.obtenerMensajeError(
             error,
