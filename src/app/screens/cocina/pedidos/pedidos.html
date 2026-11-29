@@ -136,38 +136,134 @@
 
           <div class="card-content">
 
-            <div class="product-icon">
-              <i class="bi bi-cup-hot-fill"></i>
-            </div>
+  <!-- ICONO DEL PRODUCTO -->
 
-            <h2>{{ preparacion.nombre }}</h2>
+  <div class="product-icon">
+    <i class="bi bi-cup-hot-fill"></i>
+  </div>
 
-            <p class="preparation-id">
-              Preparación #{{ preparacion.id }}
-            </p>
+  <!-- NOMBRE DEL PRODUCTO -->
 
-            @if (preparacion.responsableNombre) {
-              <div class="responsible">
-                <i class="bi bi-person-check"></i>
-                <span>{{ preparacion.responsableNombre }}</span>
-              </div>
-            }
+  <h2>{{ preparacion.nombre }}</h2>
 
-            @if (preparacion.inicio) {
-              <p class="time-detail">
-                Inicio:
-                {{ preparacion.inicio | date:'h:mm a' }}
-              </p>
-            }
+  <!-- TAMAÑO SELECCIONADO -->
 
-            @if (preparacion.finalizacion) {
-              <p class="time-detail">
-                Terminada:
-                {{ preparacion.finalizacion | date:'h:mm a' }}
-              </p>
-            }
+  @if (preparacion.nombreVariante) {
 
-          </div>
+    <div class="preparation-variant">
+
+      <i class="bi bi-cup"></i>
+
+      <span>
+        Tamaño: <strong>{{ preparacion.nombreVariante }}</strong>
+      </span>
+
+    </div>
+
+  }
+
+  <!-- IDENTIFICACIÓN DE LA PREPARACIÓN -->
+
+  <div class="preparation-identification">
+
+    <p class="preparation-id">
+      Preparación #{{ preparacion.id }}
+    </p>
+
+    @if (preparacion.numeroUnidad && preparacion.totalUnidades) {
+
+      <span class="preparation-unit">
+
+        <i class="bi bi-box-seam"></i>
+
+        Unidad {{ preparacion.numeroUnidad }}
+        de {{ preparacion.totalUnidades }}
+
+      </span>
+
+    }
+
+  </div>
+
+  <!-- EXTRAS DE CADA UNIDAD -->
+
+  <section class="preparation-extras">
+
+    <div class="extras-heading">
+
+      <i class="bi bi-list-check"></i>
+
+      <h3>Extras de esta unidad</h3>
+
+    </div>
+
+    @for (extra of preparacion.extras ?? []; track extra.id) {
+
+      <div class="preparation-extra">
+
+        <span class="extra-name">
+          {{ extra.nombre }}
+        </span>
+
+        <strong class="extra-quantity">
+          ×{{ extra.cantidad }}
+        </strong>
+
+      </div>
+
+    } @empty {
+
+      <p class="no-extras">
+        Sin extras seleccionados
+      </p>
+
+    }
+
+  </section>
+
+  <!-- COCINERO RESPONSABLE -->
+
+  @if (preparacion.responsableNombre) {
+
+    <div class="responsible">
+
+      <i class="bi bi-person-check"></i>
+
+      <span>
+        {{ preparacion.responsableNombre }}
+      </span>
+
+    </div>
+
+  }
+
+  <!-- FECHA DE INICIO -->
+
+  @if (preparacion.inicio) {
+
+    <p class="time-detail">
+
+      Inicio:
+      {{ preparacion.inicio | date:'h:mm a' }}
+
+    </p>
+
+  }
+
+  <!-- FECHA DE FINALIZACIÓN -->
+
+  @if (preparacion.finalizacion) {
+
+    <p class="time-detail">
+
+      Terminada:
+      {{ preparacion.finalizacion | date:'h:mm a' }}
+
+    </p>
+
+  }
+
+</div>
 
           <div class="card-actions">
 

@@ -144,6 +144,18 @@ export class PedidosCocina implements OnInit {
   }
 
   // ==========================================
+// IDENTIFICACIÓN DE LA PREPARACIÓN
+// ==========================================
+
+obtenerNombrePreparacion(preparacion: PreparacionCocina): string {
+  const variante = preparacion.nombreVariante?.trim();
+
+  return variante
+    ? `${preparacion.nombre} - ${variante}`
+    : preparacion.nombre;
+}
+
+  // ==========================================
   // PERMISOS PARA FINALIZAR
   // ==========================================
 
@@ -193,8 +205,8 @@ export class PedidosCocina implements OnInit {
       ).subscribe({
         next: () => {
           this.mensaje.set(
-            `${preparacion.nombre}: preparación iniciada correctamente.`
-          );
+  `${this.obtenerNombrePreparacion(preparacion)}: preparación iniciada correctamente.`
+);
         },
         error: error => {
           this.error.set(
@@ -253,8 +265,8 @@ export class PedidosCocina implements OnInit {
       ).subscribe({
         next: () => {
           this.mensaje.set(
-            `${preparacion.nombre}: preparación terminada correctamente.`
-          );
+  `${this.obtenerNombrePreparacion(preparacion)}: preparación terminada correctamente.`
+);
         },
         error: error => {
           this.error.set(

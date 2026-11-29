@@ -31,10 +31,23 @@ export interface DetallePedido {
   extras?: DetallePedidoExtra[];
 }
 
+export interface ExtraPreparacion {
+  id: number;
+  extraId: number;
+  nombre: string;
+  cantidad: number;
+}
+
 export interface Preparacion {
   id: string;
+  detalleId?: number;
   productoId: number;
   nombre: string;
+  varianteId?: number | null;
+  nombreVariante?: string;
+  numeroUnidad?: number;
+  totalUnidades?: number;
+  extras?: ExtraPreparacion[];
   estado: EstadoPreparacion;
   responsableId: number | null;
   responsableNombre: string | null;
@@ -159,11 +172,21 @@ interface PreparacionAPI {
   fecha_fin: string | null;
 }
 
+interface ExtraCocinaAPI {
+  id: number;
+  extra: number;
+  nombre_extra: string;
+  cantidad: number;
+}
+
 interface DetalleCocinaAPI {
   id: number;
   producto: number;
   nombre_producto: string;
+  variante?: number | null;
+  nombre_variante?: string;
   cantidad: number;
+  extras?: ExtraCocinaAPI[];
   preparaciones: PreparacionAPI[];
 }
 
@@ -650,24 +673,45 @@ registrarPedido(datos: NuevoPedido): Observable<Pedido> {
 }
 
   private convertirPedidoCocina(pedido: PedidoCocinaAPI): PedidoCocina {
-    return {
-      id: pedido.id,
-      fecha: pedido.fecha,
-      estado: pedido.estado,
-      preparaciones: pedido.detalles.flatMap(detalle =>
-        detalle.preparaciones.map(preparacion => ({
-          id: String(preparacion.id),
-          productoId: detalle.producto,
-          nombre: detalle.nombre_producto,
-          estado: this.convertirEstadoPreparacion(preparacion.estado),
-          responsableId: preparacion.responsable,
-          responsableNombre: preparacion.responsable_nombre,
-          inicio: preparacion.fecha_inicio,
-          finalizacion: preparacion.fecha_fin
-        }))
-      )
-    };
-  }
+  return {
+    id: pedido.id,
+    fecha: pedido.fecha,
+    estado: pedido.estado,
+
+    preparaciones: pedido.detalles.flatMap(detalle =>
+      detalle.preparaciones.map(preparacion => ({
+        id: String(preparacion.id),
+
+        detalleId: detalle.id,
+        productoId: detalle.producto,
+        nombre: detalle.nombre_producto,
+
+        varianteId: detalle.variante ?? null,
+        nombreVariante: detalle.nombre_variante ?? '',
+
+        numeroUnidad: preparacion.numero_unidad,
+        totalUnidades: detalle.cantidad,
+
+        extras: (detalle.extras ?? []).map(extra => ({
+          id: extra.id,
+          extraId: extra.extra,
+          nombre: extra.nombre_extra,
+          cantidad: extra.cantidad
+        })),
+
+        estado: this.convertirEstadoPreparacion(
+          preparacion.estado
+        ),
+
+        responsableId: preparacion.responsable,
+        responsableNombre: preparacion.responsable_nombre,
+
+        inicio: preparacion.fecha_inicio,
+        finalizacion: preparacion.fecha_fin
+      }))
+    )
+  };
+}
 
   private convertirEstadoPreparacion(
     estado: PreparacionAPI['estado']
